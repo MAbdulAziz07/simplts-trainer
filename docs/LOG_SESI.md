@@ -2,6 +2,14 @@
 
 Entri terbaru di atas.
 
+## 2026-11-25 — Panduan pengabelan PLTS off-grid Minimum untuk pengguna umum
+
+- Permintaan: panduan pengabelan langkah demi langkah berdasarkan komponen paket Minimum, dengan tangkapan layar tiap langkah dan penjelasan fungsi komponen, untuk pengguna umum. Rencana 5 poin disetujui, format Markdown + Word.
+- Dibuat (semua di docs/panduan/): panduan-pengabelan-minimum.md, panduan-pengabelan-minimum.docx (19 halaman A4), gambar/ (18 tangkapan layar langkah P01–P17 dan 14 potongan komponen K-*). Diubah: docs/LOG_SESI.md. Kode aplikasi tidak diubah.
+- Isi: gambaran sistem dan warna kabel, tabel fungsi 15 komponen, 15 langkah dengan tabel "dari → ke" dan penanda angka merah, ringkasan 23 kabel, kesalahan yang sering terjadi, cara melepas rangkaian, dan daftar istilah.
+- Cara: tangkapan layar diambil dengan skrip Playwright sementara (di luar repo) terhadap server pengembangan pada 1366×768 (skala 1,5×), tingkat Pemula. Rangkaian akhir: 23 kabel, temuan 0, baterai ± 12,6 V, Voc ± 20 V, keluaran inverter ± 220 V. .docx dibuat dengan pustaka docx dan diperiksa lewat ekspor PDF Word.
+- Catatan: sebelum PE disambung muncul satu temuan "PE belum tersambung ke pembumian"; hal ini dijelaskan di panduan. Angka di panduan bergantung pada jam dan cuaca simulasi; bila tampilan berubah, tangkapan layar perlu diambil ulang.
+
 ## 2026-11-24 — Terminal modul PV dan baterai menerima beberapa kabel
 
 - Permintaan: satu terminal bisa memuat lebih dari satu kabel agar seri/paralel lebih mudah. Pengguna memilih "hanya panel & baterai"; komponen lain tetap (percabangan lewat busbar, PRD §2).
