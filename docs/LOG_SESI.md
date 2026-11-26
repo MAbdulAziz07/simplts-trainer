@@ -2,6 +2,15 @@
 
 Entri terbaru di atas.
 
+## 2026-11-26 — Panduan pengabelan PLTS off-grid Rekomendasi untuk pengguna umum
+
+- Permintaan: panduan pengabelan langkah demi langkah berdasarkan preset Rekomendasi, dengan tangkapan layar tiap langkah dan penjelasan fungsi komponen, untuk pengguna umum. Rencana 5 poin disetujui; pengguna memilih panduan "sampai periksa" karena SCC MPPT belum disimulasikan.
+- Dibuat (semua di docs/panduan/): panduan-pengabelan-rekomendasi.md, panduan-pengabelan-rekomendasi.docx (25 halaman A4), gambar/ (22 tangkapan layar langkah R01–R22 dan 17 potongan komponen KR-*). Diubah: docs/LOG_SESI.md. Kode aplikasi tidak diubah.
+- Isi: gambaran sistem 24 V dan perbandingan dengan paket Minimum, tabel fungsi 18 komponen, 20 langkah dengan tabel "dari → ke" dan penanda angka merah, ringkasan 31 kabel beserta penampangnya, kesalahan yang sering terjadi, cara melepas rangkaian, dan daftar istilah.
+- Rangkaian: baterai + → fuse → BMS BAT+, baterai − → BMS BAT−, data D → SEL, BMS SIS → busbar; panel 2S → combiner S1 → MCB 32 A → SCC PV; SPD di combiner S2 (S2 tersambung ke rel keluaran combiner) [PERLU VERIFIKASI]; beban DC langsung dari busbar (SCC MPPT tanpa terminal BEBAN; paket tanpa pengaman sirkuit beban DC); PE inverter, SPD, dan combiner ke busbar PE → elektroda. Dengan kabel bawaan 4 mm² muncul 4 temuan "Arus melebihi KHA kabel"; 9 kabel baterai dan inverter dinaikkan ke 16 mm² sehingga temuan 0.
+- Cara: skrip Playwright sementara (di luar repo) terhadap server pengembangan pada 1366×768 (skala 1,5×), tingkat Pemula. Bacaan: baterai dan busbar ± 26,6 V, Voc string ± 57,8 V. .docx dibuat dengan pustaka docx (dipasang di folder sementara, bukan dependensi proyek) dan diperiksa lewat ekspor PDF Word.
+- Batasan: engine menandai `scc-mppt` sebagai `unsupported`, sehingga setelah MCB ON simulasi tidak mengalirkan daya (SCC "N/A", lampu padam); langkah 20 hanya menunjukkan MCB ON beserta catatan. Panduan dan tangkapan layarnya perlu diperbarui setelah model MPPT tersedia.
+
 ## 2026-11-25 — Panduan pengabelan PLTS off-grid Minimum untuk pengguna umum
 
 - Permintaan: panduan pengabelan langkah demi langkah berdasarkan komponen paket Minimum, dengan tangkapan layar tiap langkah dan penjelasan fungsi komponen, untuk pengguna umum. Rencana 5 poin disetujui, format Markdown + Word.
