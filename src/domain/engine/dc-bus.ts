@@ -52,12 +52,14 @@ export function bankRestVoltageV(bank: BatteryBank): number {
 /**
  * Arus bank pada tegangan terminal bank: positif = melepas, negatif = diisi (dibatasi penerimaan
  * baterai, §4.3). Di antara tegangan lepas dan tegangan isi tanpa arus, baterai tidak berarus.
+ * Bank kosong (SoC 0%) tidak lagi melepas arus, tetapi masih bisa diisi.
  */
 export function bankCurrentA(bank: BatteryBank, terminalVoltageV: number): number {
   const { electrical, socPct, seriesCount, parallelCount } = bank;
   const unitV = terminalVoltageV / seriesCount;
   const dischargeBaseV = batteryDischargeVoltageV(electrical, socPct, 0);
   if (unitV < dischargeBaseV) {
+    if (socPct <= 0) return 0;
     const resistanceOhm = batteryResistanceOhm(electrical, socPct);
     const unitA = resistanceOhm > 0 ? (dischargeBaseV - unitV) / resistanceOhm : Infinity;
     return parallelCount * unitA;

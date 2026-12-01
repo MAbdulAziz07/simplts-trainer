@@ -2,6 +2,16 @@
 
 Entri terbaru di atas.
 
+## 2026-12-01 — Baterai 0% tidak lagi memasok beban; BMS eksternal memutus
+
+- Permintaan: pada paket Rekomendasi, beban tetap menyala saat baterai 0%. Rencana 5 poin disetujui.
+- Penyebab: baterai pada SoC 0% tetap melepas ± 93 A (SoC hanya dibatasi 0, arus tidak); LiFePO4 `sagVoltageV` 0 sehingga tegangan datar 22,25 V dan LVD inverter (21 V) tidak tercapai; BMS eksternal hanya sambungan tembus.
+- Dibuat: src/domain/components/bms-external.ts (+ .test.ts): batas BMS eksternal = tegangan sel × jumlah sel (24 V: 22,4 / 29,2 V), arus lepas, tunda, faktor hubung singkat dari katalog; logika pemutusan memakai `bmsStep`.
+- Diubah: src/domain/engine/device-events.ts (`stepBms` juga memeriksa BMS eksternal memakai tegangan dan arus bank pada bus DC yang dilewatinya; kunci `bmsById` = id BMS, sehingga saat memutus semua kabelnya lepas lewat `activeCircuit` dan terkunci sampai Reset), snapshot.ts (BMS berkondisi `cutoff`, lencana dan tombol Reset BMS tampil), dc-bus.ts (bank SoC 0% tidak melepas arus, masih bisa diisi), src/data/catalog/batteries.json (`sagVoltageV` LiFePO4 24 V 2,0 V dan 48 V 4,0 V = 0,25 V/sel [PERLU VERIFIKASI], dicatat di notes), dc-bus.test.ts, src/data/presets/rek-sim.test.ts (malam dari SoC 1%: BMS memutus, beban padam, SoC berhenti; tanpa BMS: LVD mematikan inverter, beban DC menguras sampai 0% lalu padam), docs/LOG_SESI.md.
+- Di aplikasi (skrip Playwright sementara, 3600×, rangkaian 31 kabel dari SoC 80%): BMS memutus pada SoC 3%, lencana BMS + tombol reset tampil, kedua lampu padam, tanpa galat konsol. Karena BMS terkunci dan melepas semua kabel, SCC juga padam sampai Reset.
+- Pemeriksaan: lint, build, dan unit test lolos (1312/1312 pada jalankan ulang). Dua jalankan `npm run check` sebelumnya gagal karena test lambat (stepper, simStore) melewati batas 5 s saat mesin sibuk; waktu test itu tidak berubah oleh perubahan ini (± 1,1 s sebelum dan sesudah).
+- Tindak lanjut: BMS nyata biasanya tersambung lagi sendiri saat ada arus isi (SCC); pilihan "pulih otomatis" belum dibuat. Beban DC paket Rekomendasi tidak punya LVD sendiri; tanpa BMS baterai dikuras sampai 0%.
+
 ## 2026-12-01 — Panduan Rekomendasi: Langkah 20 dengan simulasi menyala
 
 - Permintaan: memperbarui Langkah 20 dan gambar R21 panduan Rekomendasi setelah model SCC MPPT tersedia.

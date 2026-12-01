@@ -37,6 +37,15 @@ describe('bankCurrentA', () => {
     expect(bankCurrentA(bank(50), voltageV)).toBeCloseTo(30, 6);
   });
 
+  it('bank kosong (SoC 0%) tidak melepas arus, tetapi masih bisa diisi', () => {
+    expect(bankCurrentA(bank(0), 5)).toBe(0);
+    expect(bankCurrentA(bank(0), 14)).toBeLessThan(0);
+  });
+
+  it('bank kosong dengan beban dan tanpa sumber: bus runtuh', () => {
+    expect(solveBus(bank(0), 0, [], () => 10).collapsed).toBe(true);
+  });
+
   it('diisi: kebalikan batteryChargeVoltageV, bertanda negatif', () => {
     const voltageV = batteryChargeVoltageV(BATTERY_VRLA_100AH, 50, 15);
     expect(bankCurrentA(bank(50), voltageV)).toBeCloseTo(-15, 6);

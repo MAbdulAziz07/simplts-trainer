@@ -154,7 +154,7 @@
           "ocvSoc": [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 0.95, 1.0],
           "ocvV": [22.4, 24.0, 25.6, 26.0, 26.16, 26.32, 26.48, 26.72, 27.04, 27.2],
           "overVoltageSoc": [0, 0.9, 0.95, 0.98, 1.0], "overVoltageV": [0.4, 0.4, 0.96, 1.6, 2.0],
-          "resistanceSocFactor": 0, "sagVoltageV": 0, "sagSocScale": 0.05, "peukertExponent": 1.0,
+          "resistanceSocFactor": 0, "sagVoltageV": 2.0, "sagSocScale": 0.05, "peukertExponent": 1.0,
           "peukertRefHours": 1, "chargeEfficiency": 0.96, "chargeEfficiencyKneeSoc": 1.0,
           "chargeEfficiencyAtFull": 0.96, "acceptancePerHour": 5.0, "selfDischargePctPerDay": 0.1
         }
@@ -174,7 +174,7 @@
           "electrical.modelParams"
         ]
       },
-      "notes": "[PERLU VERIFIKASI] BMS eksternal wajib (MODEL_FISIKA.md §13 butir 6): hubungkan ke BMS Eksternal 24V lewat terminal BMS. Arus ekor CV 0.02C diambil dari baterai LiFePO4 lain di datasheet. Kurva OCV per sel (×8) dan kalibrasi isi: asumsi."
+      "notes": "[PERLU VERIFIKASI] BMS eksternal wajib (MODEL_FISIKA.md §13 butir 6): hubungkan ke BMS Eksternal 24V lewat terminal BMS. Arus ekor CV 0.02C diambil dari baterai LiFePO4 lain di datasheet. Kurva OCV per sel (×8), anjlok ujung pengosongan (sagVoltageV 2 V = 0,25 V/sel) dan kalibrasi isi: asumsi."
     },
     {
       "id": "bat-lfp-51v2-100ah",
@@ -212,7 +212,7 @@
           "ocvSoc": [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 0.95, 1.0],
           "ocvV": [44.8, 48.0, 51.2, 52.0, 52.32, 52.64, 52.96, 53.44, 54.08, 54.4],
           "overVoltageSoc": [0, 0.9, 0.95, 0.98, 1.0], "overVoltageV": [0.8, 0.8, 1.92, 3.2, 4.0],
-          "resistanceSocFactor": 0, "sagVoltageV": 0, "sagSocScale": 0.05, "peukertExponent": 1.0,
+          "resistanceSocFactor": 0, "sagVoltageV": 4.0, "sagSocScale": 0.05, "peukertExponent": 1.0,
           "peukertRefHours": 1, "chargeEfficiency": 0.96, "chargeEfficiencyKneeSoc": 1.0,
           "chargeEfficiencyAtFull": 0.96, "acceptancePerHour": 5.0, "selfDischargePctPerDay": 0.1
         }
@@ -237,7 +237,7 @@
           "protection.shortCircuitFactor", "protection.shortCircuitDelayMs"
         ]
       },
-      "notes": "[PERLU VERIFIKASI] Konfigurasi BMS di sumber ('4S/4P / Pre-heat') ambigu; diperlakukan sebagai BMS internal (MODEL_FISIKA.md §13 butir 7). Datasheet: efisiensi charge 100% (0.5C) dan discharge 96–99%; model memakai 0.96 per langkah isi. Float, kapasitas-suhu, round-trip, waktu BMS, dan ambang hubung singkat: asumsi."
+      "notes": "[PERLU VERIFIKASI] Konfigurasi BMS di sumber ('4S/4P / Pre-heat') ambigu; diperlakukan sebagai BMS internal (MODEL_FISIKA.md §13 butir 7). Datasheet: efisiensi charge 100% (0.5C) dan discharge 96–99%; model memakai 0.96 per langkah isi. Anjlok ujung pengosongan (sagVoltageV 4 V = 0,25 V/sel), float, kapasitas-suhu, round-trip, waktu BMS, dan ambang hubung singkat: asumsi."
     }
   ]
 }

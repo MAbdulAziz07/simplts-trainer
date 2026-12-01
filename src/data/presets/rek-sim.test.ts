@@ -70,16 +70,18 @@ const wires: Wire[] = TABLE.map(([from, to, cableId, areaMm2], i) => ({
 }));
 const ALL_ON = ['fuse-bat', 'mcb-pv', 'mcb-inv', 'mcb-ac'];
 const NOON = { irradianceWm2: 800, ambientTempC: 30 };
+const NIGHT = { irradianceWm2: 0, ambientTempC: 25 };
 
-function run(seconds: number) {
-  let state = createSimState(components, {
-    socPctByBatteryId: { bat: 50 },
+function run(seconds: number, environment = NOON, socPct = 50, parts = { components, wires }) {
+  let state = createSimState(parts.components, {
+    socPctByBatteryId: { bat: socPct },
     closedSwitchIds: ALL_ON,
   });
-  let result = stepSimulation({ components, wires, cables, environment: NOON, state, dtS: 1 });
+  const step = () => stepSimulation({ ...parts, cables, environment, state, dtS: 1 });
+  let result = step();
   for (let t = 1; t < seconds; t += 1) {
     state = result.state;
-    result = stepSimulation({ components, wires, cables, environment: NOON, state, dtS: 1 });
+    result = step();
   }
   return result;
 }
@@ -141,4 +143,45 @@ describe('paket Rekomendasi: 31 kabel panduan, semua MCB ON', () => {
     const drawWithoutPvA = -(pvOff.batteries.bat?.currentA ?? 0);
     expect(drawWithoutPvA - drawWithPvA).toBeGreaterThan(chargeA * 0.9);
   });
+});
+
+describe('paket Rekomendasi: baterai hampir habis pada malam hari', () => {
+  const loadsOff = (point: ReturnType<typeof run>['snapshot']['operatingPoint']) => {
+    expect(point.inverters.inv?.status).not.toBe('on');
+    expect(point.loads['load-ac']?.powerW ?? 0).toBeLessThan(1);
+    expect(point.loads['load-dc']?.powerW ?? 0).toBeLessThan(1);
+  };
+
+  it('BMS eksternal memutus di bawah 22,4 V: beban padam, SoC berhenti turun', () => {
+    const { snapshot, state } = run(120, NIGHT, 1);
+    expect(state.bmsById.bms).toMatchObject({ open: true, reason: 'under-voltage' });
+    expect(snapshot.components.bms?.condition).toBe('cutoff');
+    loadsOff(snapshot.operatingPoint);
+    const socPct = state.socPctByBatteryId.bat ?? 0;
+    expect(socPct).toBeGreaterThan(0);
+    expect(run(240, NIGHT, 1).state.socPctByBatteryId.bat).toBeCloseTo(socPct, 2);
+  }, 15_000);
+
+  it('tanpa BMS: LVD mematikan inverter, beban DC menguras sampai 0%, lalu padam', () => {
+    const noBms = {
+      components: components.filter(({ id }) => id !== 'bms'),
+      wires: wires
+        .filter(({ id }) => !['w4', 'w5', 'w6'].includes(id))
+        .map((wire) =>
+          wire.id === 'w2'
+            ? { ...wire, to: ref('bus-pos.t1') }
+            : wire.id === 'w3'
+              ? { ...wire, to: ref('bus-neg.t1') }
+              : wire,
+        ),
+    };
+    // Tegangan anjlok di ujung pengosongan: LVD inverter (21 V) bekerja lebih dulu.
+    const early = run(60, NIGHT, 1, noBms);
+    expect(early.state.inverterById.inv).toMatchObject({ on: false, offReason: 'lvd' });
+    expect(early.snapshot.operatingPoint.loads['load-dc']?.powerW).toBeGreaterThan(100);
+    // Beban DC tanpa LVD menguras baterai sampai kosong; baterai kosong tidak memasok lagi.
+    const { snapshot, state } = run(300, NIGHT, 1, noBms);
+    expect(state.socPctByBatteryId.bat).toBe(0);
+    loadsOff(snapshot.operatingPoint);
+  }, 15_000);
 });

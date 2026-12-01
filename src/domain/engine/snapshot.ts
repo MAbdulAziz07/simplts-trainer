@@ -48,6 +48,8 @@ export function componentStatus(
         condition: state.bmsById[id]?.open ? 'cutoff' : 'ok',
         socPct: state.socPctByBatteryId[id] ?? 100,
       };
+    case 'bms':
+      return { condition: state.bmsById[id]?.open ? 'cutoff' : 'ok' };
     case 'scc-pwm': {
       const status = frame.point.sccs[id]?.status;
       const scc = state.sccById[id];
