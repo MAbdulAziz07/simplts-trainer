@@ -4,7 +4,14 @@ import type { CatalogItem } from '@/domain';
 import { t } from '@/i18n';
 import { useCircuitStore, useSimStore } from '@/store';
 import { ConditionBadge } from './ConditionBadge';
-import { batteryKey, ledOf, sccLcdKey, type ChargeDirection, type LedState } from './indicators';
+import {
+  batteryKey,
+  hasStatusLed,
+  ledOf,
+  sccLcdKey,
+  type ChargeDirection,
+  type LedState,
+} from './indicators';
 
 const LED_GLYPH: Record<LedState, React.ReactNode> = {
   off: null,
@@ -118,7 +125,7 @@ interface NodeStatusProps {
  */
 export const NodeStatus = memo(function NodeStatus({ id, item }: NodeStatusProps) {
   const { category } = item;
-  const hasLed = category === 'scc-pwm' || category === 'inverter-offgrid';
+  const hasLed = hasStatusLed(category);
   const isLoad = category === 'load-dc' || category === 'load-ac';
   const hasStrip = hasLed || isLoad || category === 'battery';
   return (
@@ -126,7 +133,7 @@ export const NodeStatus = memo(function NodeStatus({ id, item }: NodeStatusProps
       {hasStrip && (
         <div className="node-strip">
           {hasLed && <StatusLed id={id} item={item} />}
-          {category === 'scc-pwm' && <SccLcd id={id} item={item} />}
+          {(category === 'scc-pwm' || category === 'scc-mppt') && <SccLcd id={id} item={item} />}
           {category === 'battery' && <SocBar id={id} item={item} />}
           {isLoad && <LoadPowerChip id={id} item={item} />}
         </div>

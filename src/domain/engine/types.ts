@@ -76,7 +76,7 @@ export interface SccReading {
   batteryVoltageV: number;
   /** Arus terminal beban SCC. */
   loadCurrentA: number;
-  /** Daya dari array di terminal PV: Vpv·Ichg. */
+  /** Daya dari array di terminal PV: Vpv·Ipv (PWM: Ipv = Ichg). */
   pvPowerW: number;
   /** Rugi sakelar dan konsumsi sendiri. */
   lossW: number;

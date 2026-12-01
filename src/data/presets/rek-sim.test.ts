@@ -1,0 +1,144 @@
+// Uji ujung-ke-ujung paket Rekomendasi: preset `rek` + 31 kabel dari
+// docs/panduan/panduan-pengabelan-rekomendasi.md bagian 5, semua MCB ON, simulasi berjalan siang.
+import { describe, expect, it } from 'vitest';
+import {
+  createSimState,
+  stepSimulation,
+  validateCircuit,
+  type CableItem,
+  type PlacedComponent,
+  type Wire,
+} from '@/domain';
+import { loadCatalog } from '../catalog';
+import { loadPreset } from '.';
+
+const catalog = loadCatalog();
+const preset = loadPreset('rek', catalog);
+const components: PlacedComponent[] = preset.components.flatMap(({ id, catalogId }) => {
+  const item = catalog.find((candidate) => candidate.id === catalogId);
+  return item ? [{ id, item }] : [];
+});
+const cables = catalog.filter((item): item is CableItem => item.category === 'cable');
+
+const DC = 'cable-pv-h1z2z2k';
+const AC = 'cable-nyy-2core';
+/** [dari, ke, kabel, penampang mm²]; urutan = tabel panduan bagian 5. */
+const TABLE: [string, string, string, number][] = [
+  ['bat.pos', 'fuse-bat.in', DC, 16],
+  ['fuse-bat.out', 'bms.bat-pos', DC, 16],
+  ['bat.neg', 'bms.bat-neg', DC, 16],
+  ['bat.bms', 'bms.cell', AC, 2.5],
+  ['bms.sys-pos', 'bus-pos.t1', DC, 16],
+  ['bms.sys-neg', 'bus-neg.t1', DC, 16],
+  ['bus-pos.t2', 'scc.bat-pos', DC, 4],
+  ['bus-neg.t2', 'scc.bat-neg', DC, 4],
+  ['pv1.neg', 'pv2.pos', DC, 4],
+  ['pv1.pos', 'combiner.s1-pos', DC, 4],
+  ['pv2.neg', 'combiner.s1-neg', DC, 4],
+  ['combiner.out-pos', 'mcb-pv.pos-in', DC, 4],
+  ['combiner.out-neg', 'mcb-pv.neg-in', DC, 4],
+  ['mcb-pv.pos-out', 'scc.pv-pos', DC, 4],
+  ['mcb-pv.neg-out', 'scc.pv-neg', DC, 4],
+  ['combiner.s2-pos', 'spd.pos', DC, 4],
+  ['combiner.s2-neg', 'spd.neg', DC, 4],
+  ['bus-pos.t3', 'load-dc.a', DC, 4],
+  ['bus-neg.t3', 'load-dc.b', DC, 4],
+  ['bus-pos.t4', 'mcb-inv.pos-in', DC, 16],
+  ['bus-neg.t4', 'mcb-inv.neg-in', DC, 16],
+  ['mcb-inv.pos-out', 'inv.dc-pos', DC, 16],
+  ['mcb-inv.neg-out', 'inv.dc-neg', DC, 16],
+  ['inv.ac-l', 'mcb-ac.l-in', AC, 2.5],
+  ['inv.ac-n', 'mcb-ac.n-in', AC, 2.5],
+  ['mcb-ac.l-out', 'load-ac.a', AC, 2.5],
+  ['mcb-ac.n-out', 'load-ac.b', AC, 2.5],
+  ['inv.pe', 'bus-pe.t1', AC, 2.5],
+  ['spd.pe', 'bus-pe.t2', AC, 2.5],
+  ['combiner.pe', 'bus-pe.t3', AC, 2.5],
+  ['bus-pe.t4', 'rod.pe', AC, 2.5],
+];
+const ref = (text: string) => {
+  const [componentId = '', terminalId = ''] = text.split('.');
+  return { componentId, terminalId };
+};
+const wires: Wire[] = TABLE.map(([from, to, cableId, areaMm2], i) => ({
+  id: `w${i + 1}`,
+  from: ref(from),
+  to: ref(to),
+  cableId,
+  areaMm2,
+  lengthM: 1,
+}));
+const ALL_ON = ['fuse-bat', 'mcb-pv', 'mcb-inv', 'mcb-ac'];
+const NOON = { irradianceWm2: 800, ambientTempC: 30 };
+
+function run(seconds: number) {
+  let state = createSimState(components, {
+    socPctByBatteryId: { bat: 50 },
+    closedSwitchIds: ALL_ON,
+  });
+  let result = stepSimulation({ components, wires, cables, environment: NOON, state, dtS: 1 });
+  for (let t = 1; t < seconds; t += 1) {
+    state = result.state;
+    result = stepSimulation({ components, wires, cables, environment: NOON, state, dtS: 1 });
+  }
+  return result;
+}
+
+describe('paket Rekomendasi: 31 kabel panduan, semua MCB ON', () => {
+  it('rangkaian lengkap: 31 kabel, temuan 0', () => {
+    expect(wires).toHaveLength(31);
+    expect(validateCircuit({ components, wires, cables, closedSwitchIds: ALL_ON })).toEqual([]);
+  });
+
+  const { snapshot, state } = run(10);
+  const point = snapshot.operatingPoint;
+
+  it('simulasi berjalan: bukan unsupported, tidak ada komponen N/A', () => {
+    expect(point.status).toBe('ok');
+    const conditions = Object.values(snapshot.components).map((status) => status.condition);
+    expect(conditions).not.toContain('unsupported');
+    expect(state.trippedSwitchIds).toEqual([]);
+    expect(state.damagedComponentIds).toEqual([]);
+  });
+
+  it('SCC MPPT mengisi: PV di jendela 35–85 V, arus isi beberapa ampere', () => {
+    const scc = point.sccs.scc;
+    expect(scc?.status).toBe('charging');
+    expect(scc?.pvVoltageV).toBeGreaterThan(35);
+    expect(scc?.pvVoltageV).toBeLessThan(85);
+    expect(scc?.chargeCurrentA).toBeGreaterThan(5);
+    expect(scc?.pvPowerW).toBeGreaterThan(250);
+  });
+
+  it('inverter menyala, beban AC mendapat ± 220 V, lampu DC menyala', () => {
+    expect(point.inverters.inv?.status).toBe('on');
+    expect(point.inverters.inv?.acVoltageV).toBeGreaterThan(200);
+    expect(point.loads['load-ac']?.voltageV).toBeGreaterThan(200);
+    expect(point.loads['load-ac']?.powerW).toBeGreaterThan(1000);
+    expect(point.loads['load-dc']?.powerW).toBeGreaterThan(300);
+  });
+
+  it('neraca energi seimbang dan SoC baterai berubah', () => {
+    expect(Math.abs(point.balance.residualW)).toBeLessThan(1);
+    expect(state.socPctByBatteryId.bat).not.toBe(50);
+  });
+
+  it('MCB PV OFF: SCC tidak mengisi, baterai menanggung seluruh beban', () => {
+    const closedSwitchIds = ALL_ON.filter((id) => id !== 'mcb-pv');
+    const dark = createSimState(components, { socPctByBatteryId: { bat: 50 }, closedSwitchIds });
+    const result = stepSimulation({
+      components,
+      wires,
+      cables,
+      environment: NOON,
+      state: dark,
+      dtS: 1,
+    });
+    const pvOff = result.snapshot.operatingPoint;
+    expect(pvOff.sccs.scc?.chargeCurrentA).toBe(0);
+    const chargeA = point.sccs.scc?.chargeCurrentA ?? 0;
+    const drawWithPvA = -(point.batteries.bat?.currentA ?? 0);
+    const drawWithoutPvA = -(pvOff.batteries.bat?.currentA ?? 0);
+    expect(drawWithoutPvA - drawWithPvA).toBeGreaterThan(chargeA * 0.9);
+  });
+});

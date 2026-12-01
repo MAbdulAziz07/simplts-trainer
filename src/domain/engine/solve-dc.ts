@@ -1,11 +1,11 @@
-// Satu bus baterai dengan SCC PWM, array PV, dan pemakainya: arus tiap alat pada jatuh tegangan
-// kabel putaran sebelumnya, lalu suntikan arus per terminal (MODEL_FISIKA §2.2, §12).
+// Satu bus baterai dengan SCC (PWM atau MPPT), array PV, dan pemakainya: arus tiap alat pada jatuh tegangan
+// kabel putaran sebelumnya, lalu suntikan arus per terminal (MODEL_FISIKA §2.2, §3.2, §12).
 import type { DcBus, DcConsumer, Port, SccNode } from '../circuit/subsystem-types';
 import type { TerminalRef } from '../circuit/types';
-import { pvStringCurrentA } from '../components/pv-array';
 import { solveBus } from './dc-bus';
 import type { BatteryBank, BusSolution } from './dc-bus';
 import type { PreparedBus } from './prepare-dc';
+import { sccSourceTerm } from './scc-terms';
 import { potentialDiffV, solveFlow, terminalKey } from './wire-flow';
 import type { FlowEdge } from './wire-flow';
 
@@ -16,7 +16,11 @@ export type Sink = { kind: 'resistive'; resistanceOhm: number } | { kind: 'power
 export interface DcBusRound {
   solution: BusSolution;
   sccs: {
+    /** Arus isi kotor di terminal baterai SCC (sebelum konsumsi sendiri). */
     chargeCurrentA: number;
+    pvVoltageV: number;
+    /** Arus di terminal PV SCC; sama dengan arus isi pada PWM. */
+    pvCurrentA: number;
     stringCurrentsA: number[];
     loadCurrentA: number;
     selfA: number;
@@ -136,27 +140,14 @@ export function solveDcBus(
     };
   };
   const busTerms = prepared.consumers.map((consumer) => term(consumer, 0, reference));
-  const sccTerms = prepared.sccs.map(({ node, item, strings, vocStatus, limitV, consumers }) => {
+  const sccTerms = prepared.sccs.map((scc) => {
+    const { node, consumers } = scc;
     const batOffsetV = portOffsetV(node.batPort, reference, offsetV);
     const { loadPort } = node;
     const pvOffsetsV = node.pv.strings.map((ids) => chainOffsetV(ids, node.pvPort, offsetV));
-    const stringCurrentsA = (busVoltageV: number) => {
-      const pvVoltageV = busVoltageV + batOffsetV + item.electrical.switchDropV;
-      const blocked = vocStatus !== 'ok' || busVoltageV + batOffsetV <= 0;
-      return strings.map((modules, i) =>
-        blocked ? 0 : pvStringCurrentA(modules, pvVoltageV + (pvOffsetsV[i] ?? 0)),
-      );
-    };
     return {
-      batOffsetV,
-      selfA: item.electrical.selfConsumptionMa / 1000,
+      ...sccSourceTerm(scc, batOffsetV, pvOffsetsV),
       loadTerms: loadPort ? consumers.map((consumer) => term(consumer, batOffsetV, loadPort)) : [],
-      stringCurrentsA,
-      source: {
-        availableA: (busVoltageV: number) =>
-          Math.min(sum(stringCurrentsA(busVoltageV)), item.electrical.chargeCurrentMaxA),
-        limitV: limitV - batOffsetV,
-      },
     };
   });
   const allTerms = [...busTerms, ...sccTerms.flatMap((scc) => scc.loadTerms)];
@@ -172,13 +163,9 @@ export function solveDcBus(
     solution,
     sccs: sccTerms.map((scc, i) => {
       const chargeCurrentA = solution.sourceCurrentsA[i] ?? 0;
-      const rawA = scc.stringCurrentsA(Math.min(voltageV, scc.source.limitV));
-      const totalA = sum(rawA);
-      const stringCurrentsA = rawA.map((valueA) =>
-        totalA > 0 ? (valueA / totalA) * chargeCurrentA : 0,
-      );
+      const pv = scc.pvAt(chargeCurrentA, voltageV);
       const loadCurrentA = sum(scc.loadTerms.map(currentOf));
-      return { chargeCurrentA, stringCurrentsA, loadCurrentA, selfA: collapsed ? 0 : scc.selfA };
+      return { chargeCurrentA, ...pv, loadCurrentA, selfA: collapsed ? 0 : scc.selfA };
     }),
     currentAByConsumerId: new Map(allTerms.map((t) => [t.id, currentOf(t)])),
   };
@@ -206,7 +193,7 @@ export function injectDcBus(
     const scc = round.sccs[i];
     if (!scc) return;
     through(node.batPort, scc.chargeCurrentA - scc.selfA - scc.loadCurrentA);
-    through(node.pvPort, -scc.chargeCurrentA);
+    through(node.pvPort, -scc.pvCurrentA);
     if (node.loadPort) through(node.loadPort, scc.loadCurrentA);
     node.pv.strings.forEach((ids, j) => chain(ids, scc.stringCurrentsA[j] ?? 0));
   });

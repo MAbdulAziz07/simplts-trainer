@@ -2,6 +2,23 @@
 
 Entri terbaru di atas.
 
+## 2026-12-01 — Diagnosis SCC MPPT N/A pada preset Rekomendasi, commit model MPPT
+
+- Permintaan: menelusuri mengapa Jalankan simulasi tidak mengalirkan daya pada paket Rekomendasi (SCC N/A) padahal paket Pemula berjalan.
+- Penyebab: Pemula memakai SCC PWM (sudah dimodelkan), Rekomendasi memakai SCC MPPT. Di commit `master` sebelumnya `scc-mppt` masih ada di `UNSUPPORTED` (src/domain/circuit/subsystems.ts), sehingga build GitHub Pages menandai SCC N/A. Model MPPT dari sesi 2026-11-26 sudah ada di folder kerja tetapi belum di-commit.
+- Tindakan: npm run check (jalankan pertama 1 test lambat melewati batas waktu, diulang 1305/1305 lulus; lint dan build lolos), lalu commit model SCC MPPT beserta ujinya. Tidak di-push.
+- Tindak lanjut: push agar GitHub Pages terbit ulang; perbarui Langkah 20 dan gambar R21 panduan Rekomendasi; `inverter-hybrid`/`inverter-gridtie` masih `UNSUPPORTED` (paket Terbaik).
+
+## 2026-11-26 — Model SCC MPPT di engine
+
+- Permintaan: SCC MPPT bisa disimulasikan agar rangkaian 31 kabel paket Rekomendasi (panduan bagian 5) menyala. Rencana 5 poin disetujui.
+- Dibuat: src/domain/components/scc-mppt.ts (+ .test.ts): setelan bulk/float/isi ulang, status Voc (galat ≤ 1,1 × `vocMaxV`, lalu rusak), syarat mulai (Voc ≥ Vbat + `startDeltaV` dan ≥ `mpptMinV`), titik daya maksimum hanya di jendela MPPT dengan batas `inputCurrentMaxA`, Pin = ηtrk·min(Pmpp, `pvPowerMaxW`), Iisi = min(ηmax·Pin/Vbat, `chargeCurrentMaxA`), daya standby dari baterai, tahap bulk → absorption → float. src/domain/engine/scc-terms.ts (sumber arus SCC PWM/MPPT ke bus; saat SCC menahan tegangan, titik kerja PV digeser ke arah Voc), src/domain/engine/solve-mppt.test.ts, src/domain/components/test-fixtures-mppt.ts, src/data/presets/rek-sim.test.ts (preset `rek` + 31 kabel panduan, semua MCB ON).
+- Diubah: src/domain/circuit/subsystems.ts (`scc-mppt` keluar dari `UNSUPPORTED`), src/domain/engine/prepare-dc.ts (`PreparedScc` berjenis `pwm`/`mppt`), solve-dc.ts (arus terminal PV terpisah dari arus isi), readings.ts (bacaan PV dan rugi MPPT = Pin − Pout + standby), advance-state.ts (tahap isi MPPT), snapshot.ts (kondisi dan tahap MPPT), types.ts (komentar), src/domain/index.ts (ekspor), src/features/workbench/status/indicators.ts dan NodeStatus.tsx (LED dan LCD juga untuk SCC MPPT), uji yang dulu mengharapkan MPPT `unsupported` (subsystems, prepare-dc, solver, snapshot), validate-fixtures.ts (parameter MPPT lengkap), docs/LOG_SESI.md.
+- Hasil rangkaian Rekomendasi (siang 800 W/m², 30 °C, SoC 50%, setelah 10 s): SCC mengisi 10,4 A pada 25,9 V, PV 47,6 V 274 W (di jendela 35–85 V); inverter ON, 220 V, 1,5 kW ke beban AC; beban DC 456 W; residu neraca daya ≈ 0. Di aplikasi (skrip Playwright sementara, berkas .simplts.json 31 kabel): tanpa N/A, LCD SCC BAT 26,2 V 10,5 A / PV 48,0 V 5,8 A, kedua lampu menyala, temuan 0.
+- Asumsi [PERLU VERIFIKASI]: tegangan isi ulang MPPT 13,0 V × (Vnom/12) = 26,0 V (datasheet tidak mencantumkan; konstanta `MPPT_RECHARGE_12V_V`); jenis baterai `flooded` memakai float `vented`. BMS eksternal dan SPD tetap tanpa peran listrik (BMS = sambungan tembus).
+- Pemeriksaan: npm run check lolos (100 berkas, 1305 test, build). Pada jalankan pertama 3 test lama (stepper, simStore) melewati batas 5 s karena mesin sibuk, lalu lolos saat diulang, sama dengan test lambat yang tercatat sebelumnya.
+- Tindak lanjut: Langkah 20 dan gambar R21 di docs/panduan/panduan-pengabelan-rekomendasi.md (dan .docx) bisa diperbarui; catatan "model SCC MPPT belum tersedia" tidak berlaku lagi.
+
 ## 2026-11-26 — Panduan pengabelan PLTS off-grid Rekomendasi untuk pengguna umum
 
 - Permintaan: panduan pengabelan langkah demi langkah berdasarkan preset Rekomendasi, dengan tangkapan layar tiap langkah dan penjelasan fungsi komponen, untuk pengguna umum. Rencana 5 poin disetujui; pengguna memilih panduan "sampai periksa" karena SCC MPPT belum disimulasikan.

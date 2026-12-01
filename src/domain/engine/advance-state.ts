@@ -1,4 +1,4 @@
-// Pembaruan keadaan alat untuk satu sub-langkah: SoC baterai, tahap dan terminal beban SCC,
+// Pembaruan keadaan alat untuk satu sub-langkah: SoC baterai, tahap SCC (PWM/MPPT), terminal beban,
 // LVD/HVD inverter, dan energi kumulatif (docs/MODEL_FISIKA.md §12 butir 3).
 import { batteryStepSocPct } from '../components/battery';
 import { inverterStepDcState } from '../components/inverter';
@@ -8,6 +8,7 @@ import {
   pwmNextStage,
   pwmSetpoints,
 } from '../components/scc';
+import { mpptNextStage, mpptSetpoints } from '../components/scc-mppt';
 import type {
   EnergyTotals,
   InverterSimState,
@@ -75,9 +76,35 @@ function advanceSccs(frame: SimFrame, state: SimState, dtS: number) {
   const sccById = { ...state.sccById };
   let transition = false;
   for (const [id, reading] of Object.entries(frame.point.sccs)) {
-    const item = frame.solved.itemOf(id, 'scc-pwm');
-    if (!item || reading.status === 'no-battery') continue;
+    if (reading.status === 'no-battery') continue;
     const previous = sccById[id] ?? INITIAL_SCC;
+    const mppt = frame.solved.itemOf(id, 'scc-mppt');
+    if (mppt) {
+      const batteryType = frame.controls.batteryTypeBySccId?.[id] ?? 'sealed';
+      const setpoints = mpptSetpoints(mppt.electrical, batteryType);
+      const { batteryVoltageV } = reading;
+      const isHolding = previous.stage === 'bulk' && reading.status === 'regulating';
+      const stageVoltageV = isHolding
+        ? Math.max(batteryVoltageV, setpoints.bulkV)
+        : batteryVoltageV;
+      const elapsedS = previous.absorptionElapsedS + (previous.stage === 'absorption' ? dtS : 0);
+      const stage = mpptNextStage(
+        mppt.electrical,
+        setpoints,
+        previous.stage,
+        stageVoltageV,
+        elapsedS,
+      );
+      transition ||= stage !== previous.stage;
+      sccById[id] = {
+        stage,
+        absorptionElapsedS: stage === 'absorption' ? elapsedS : 0,
+        loadConnected: true,
+      };
+      continue;
+    }
+    const item = frame.solved.itemOf(id, 'scc-pwm');
+    if (!item) continue;
     const { batteryVoltageV } = reading;
     const voltageScale =
       previous.voltageScale ?? pwmDetectVoltageScale(item.electrical, batteryVoltageV);

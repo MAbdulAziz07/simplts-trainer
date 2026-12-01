@@ -1,12 +1,19 @@
 // Model satu bus baterai untuk satu langkah: bank baterai, kurva array PV, dan setelan SCC PWM
-// dari katalog dan keadaan (MODEL_FISIKA §1.5, §2.2). Dipakai solve-dc.ts.
+// atau MPPT dari katalog dan keadaan (MODEL_FISIKA §1.5, §2.2, §3.2). Dipakai solve-dc.ts.
 import type { DcBus, DcConsumer, SccNode, SystemTopology } from '../circuit/subsystem-types';
 import type { PlacedComponent } from '../circuit/types';
 import { pvCellTempC, pvCurveAt, type PvCurve } from '../components/pv';
 import { pvArrayVocV, pvShadedIrradianceWm2 } from '../components/pv-array';
 import { pwmDetectVoltageScale, pwmSetpoints, pwmVocStatus } from '../components/scc';
 import type { SccVocStatus } from '../components/scc';
-import type { CatalogItemOf, ComponentCategory, PvModuleItem, SccPwmItem } from '../types';
+import { mpptSetpoints, mpptVocStatus } from '../components/scc-mppt';
+import type {
+  CatalogItemOf,
+  ComponentCategory,
+  PvModuleItem,
+  SccMpptItem,
+  SccPwmItem,
+} from '../types';
 import { bankRestVoltageV } from './dc-bus';
 import type { BatteryBank } from './dc-bus';
 import type { SolverEnvironment, SolverState } from './types';
@@ -18,9 +25,8 @@ export type ItemLookup = <C extends ComponentCategory>(
   category: C,
 ) => CatalogItemOf<C> | undefined;
 
-export interface PreparedScc {
+interface PreparedSccBase {
   node: SccNode;
-  item: SccPwmItem;
   /** Kurva modul tiap string pada iradiasi dan suhu saat ini. */
   strings: PvCurve[][];
   vocStatus: SccVocStatus;
@@ -30,9 +36,13 @@ export interface PreparedScc {
   consumers: DcConsumer[];
 }
 
+/** SCC siap hitung: PWM menarik PV ke tegangan baterai; MPPT melacak daya maksimum. */
+export type PreparedScc = PreparedSccBase &
+  ({ kind: 'pwm'; item: SccPwmItem } | { kind: 'mppt'; item: SccMpptItem });
+
 export interface PreparedBus {
   bus: DcBus;
-  /** `undefined` = bus tidak bisa dihitung (bank tidak seragam, SCC MPPT, susunan campuran). */
+  /** `undefined` = bus tidak bisa dihitung (bank tidak seragam, susunan PV campuran). */
   bank?: BatteryBank;
   sccs: PreparedScc[];
   consumers: DcConsumer[];
@@ -94,11 +104,17 @@ export function prepareDcBus(
   const consumers = topology.dcConsumers.filter((consumer) => consumer.busId === bus.id);
   const sccs: PreparedScc[] = [];
   for (const node of nodes) {
-    const item = itemOf(node.id, 'scc-pwm');
+    const pwm = itemOf(node.id, 'scc-pwm');
+    const mppt = itemOf(node.id, 'scc-mppt');
     const modules = node.pv.strings.map((ids) =>
       ids.map((id) => ({ id, item: itemOf(id, 'pv-module') })),
     );
-    if (!bank || !item || node.pv.irregular || modules.flat().some((module) => !module.item)) {
+    if (
+      !bank ||
+      (!pwm && !mppt) ||
+      node.pv.irregular ||
+      modules.flat().some((module) => !module.item)
+    ) {
       return { bus, sccs: [], consumers };
     }
     const strings = modules.map((string) =>
@@ -107,15 +123,32 @@ export function prepareDcBus(
       ),
     );
     const sccState = state.sccById?.[node.id] ?? {};
+    const batteryType = sccState.batteryType ?? 'sealed';
+    const isFloat = sccState.stage === 'float';
+    if (mppt) {
+      const setpoints = mpptSetpoints(mppt.electrical, batteryType);
+      sccs.push({
+        kind: 'mppt',
+        node,
+        item: mppt,
+        strings,
+        vocStatus: mpptVocStatus(pvArrayVocV(strings), mppt.protection),
+        limitV: isFloat ? setpoints.floatV : setpoints.bulkV,
+        consumers: [],
+      });
+      continue;
+    }
+    if (!pwm) continue;
     const scale =
-      sccState.voltageScale ?? pwmDetectVoltageScale(item.electrical, bankRestVoltageV(bank));
-    const setpoints = pwmSetpoints(item.electrical, sccState.batteryType ?? 'sealed', scale);
+      sccState.voltageScale ?? pwmDetectVoltageScale(pwm.electrical, bankRestVoltageV(bank));
+    const setpoints = pwmSetpoints(pwm.electrical, batteryType, scale);
     sccs.push({
+      kind: 'pwm',
       node,
-      item,
+      item: pwm,
       strings,
-      vocStatus: pwmVocStatus(pvArrayVocV(strings), setpoints.pvVocMaxV, item.protection),
-      limitV: sccState.stage === 'float' ? setpoints.floatV : setpoints.absorptionV,
+      vocStatus: pwmVocStatus(pvArrayVocV(strings), setpoints.pvVocMaxV, pwm.protection),
+      limitV: isFloat ? setpoints.floatV : setpoints.absorptionV,
       consumers:
         sccState.loadConnected === false
           ? []

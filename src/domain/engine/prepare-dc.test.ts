@@ -135,10 +135,16 @@ describe('prepareDcBus', () => {
     expect(prepare(components, wires).bank).toBeUndefined();
   });
 
-  it('SCC MPPT di bus: tidak dihitung', () => {
-    const components = [place('mppt1', 'scc-mppt'), place('bat1', 'battery')];
+  it('SCC MPPT di bus: dihitung dengan setelan bulk 28,6 V, tanpa terminal beban', () => {
+    const components = [
+      place('mppt1', 'scc-mppt'),
+      place('bat1', 'battery', BATTERY_LFP_24V_100AH),
+    ];
     const prepared = prepare(components, pair('bat1', 'mppt1', 'bat'));
-    expect(prepared.bank).toBeUndefined();
-    expect(prepared.sccs).toEqual([]);
+    expect(prepared.bank).toBeDefined();
+    expect(prepared.sccs[0]).toMatchObject({ kind: 'mppt', vocStatus: 'ok', limitV: 28.6 });
+    expect(prepared.sccs[0]?.consumers).toEqual([]);
+    const float = { sccById: { mppt1: { stage: 'float', batteryType: 'gel' } } };
+    expect(prepare(components, pair('bat1', 'mppt1', 'bat'), float).sccs[0]?.limitV).toBe(27.4);
   });
 });

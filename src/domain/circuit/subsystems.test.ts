@@ -226,14 +226,14 @@ describe('recognizeSubsystems', () => {
     });
   });
 
-  it('SCC MPPT dan inverter grid-tie masuk unsupportedIds', () => {
+  it('SCC MPPT dikenali di bus; inverter grid-tie masuk unsupportedIds', () => {
     const components = [
       place('mppt1', 'scc-mppt'),
       place('gti1', 'inverter-gridtie'),
       place('bat1', 'battery'),
     ];
     const topology = recognizeSubsystems(components, pair('bat1', 'mppt1', 'bat'));
-    expect(topology.unsupportedIds).toEqual(['gti1', 'mppt1']);
+    expect(topology.unsupportedIds).toEqual(['gti1']);
     expect(topology.sccs[0]).toMatchObject({ id: 'mppt1', category: 'scc-mppt', busId: 'dc1' });
     expect(topology.sccs[0]?.loadPort).toBeUndefined();
   });

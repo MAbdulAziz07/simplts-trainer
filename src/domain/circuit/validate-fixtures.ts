@@ -13,6 +13,7 @@ import {
   PWM_RBL_20A_PROTECTION,
 } from '../components/test-fixtures-bos';
 import { BATTERY_VRLA_100AH, PV_GENERIC_100WP } from '../components/test-fixtures';
+import { MPPT_40A_24V, MPPT_40A_24V_PROTECTION } from '../components/test-fixtures-mppt';
 import type { CableItem, CatalogItem, ComponentCategory, TerminalKind } from '../types';
 import type {
   Finding,
@@ -87,8 +88,8 @@ const PARAMS: Partial<Record<ComponentCategory, { electrical: object; protection
   battery: { electrical: BATTERY_VRLA_100AH },
   'scc-pwm': { electrical: PWM_RBL_20A, protection: PWM_RBL_20A_PROTECTION },
   'scc-mppt': {
-    electrical: { batteryNominalV: 24, chargeCurrentMaxA: 40, inputCurrentMaxA: 30 },
-    protection: { vocMaxV: 100, vocFaultFactor: 1.1, features: ['reverse-polarity'] },
+    electrical: MPPT_40A_24V,
+    protection: { ...MPPT_40A_24V_PROTECTION, features: ['reverse-polarity'] },
   },
   'inverter-offgrid': { electrical: INVERTER_500W, protection: INVERTER_500W_PROTECTION },
   'inverter-gridtie': {

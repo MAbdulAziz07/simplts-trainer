@@ -17,11 +17,7 @@ import type {
 } from './subsystem-types';
 import type { Netlist, PlacedComponent, Wire } from './types';
 
-const UNSUPPORTED: readonly ComponentCategory[] = [
-  'scc-mppt',
-  'inverter-gridtie',
-  'inverter-hybrid',
-];
+const UNSUPPORTED: readonly ComponentCategory[] = ['inverter-gridtie', 'inverter-hybrid'];
 /** Port keluaran/masukan AC per kategori sumber: `[fasa, netral]`. */
 const AC_PORTS: Record<AcSourceCategory, [string, string][]> = {
   'inverter-offgrid': [['ac-l', 'ac-n']],

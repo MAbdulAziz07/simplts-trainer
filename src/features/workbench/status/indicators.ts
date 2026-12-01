@@ -21,14 +21,15 @@ const INVERTER_RED: readonly ComponentCondition[] = [
   'collapsed',
 ];
 
-/** Keadaan LED sebuah SCC PWM atau inverter off-grid; `undefined` untuk komponen tanpa LED. */
+/** Keadaan LED sebuah SCC (PWM/MPPT) atau inverter off-grid; `undefined` untuk komponen tanpa LED. */
 export function ledOf(id: string, item: CatalogItem, snapshot: Snapshot): LedState | undefined {
   const status = snapshot.components[id];
-  if (item.category === 'scc-pwm') {
+  if (item.category === 'scc-pwm' || item.category === 'scc-mppt') {
     if (status && SCC_RED.includes(status.condition)) return 'red';
     const scc = snapshot.operatingPoint.sccs[id];
     if (!scc || scc.status === 'no-battery' || scc.batteryVoltageV < POWERED_MIN_V) return 'off';
-    const isOverLimit = Math.abs(scc.loadCurrentA) > item.electrical.loadCurrentMaxA;
+    const isOverLimit =
+      item.category === 'scc-pwm' && Math.abs(scc.loadCurrentA) > item.electrical.loadCurrentMaxA;
     if (status?.loadConnected === false || isOverLimit) return 'yellow';
     return scc.chargeCurrentA > CHARGING_MIN_A ? 'green-blink' : 'green';
   }
@@ -101,6 +102,11 @@ export function batteryKey(id: string, snapshot: Snapshot): string {
   return `${Math.round(socPct)}|${direction}`;
 }
 
+/** Komponen yang keadaannya ditunjukkan LED (dan LCD untuk SCC). */
+export function hasStatusLed(category: CatalogItem['category']): boolean {
+  return category === 'scc-pwm' || category === 'scc-mppt' || category === 'inverter-offgrid';
+}
+
 /** Arus terminal terkecil yang dianggap komponen sedang bekerja. */
 const WORKING_MIN_A = 0.01;
 
@@ -109,7 +115,7 @@ const WORKING_MIN_A = 0.01;
  * dan inverter tidak dihitung: keadaannya sudah ditunjukkan LED-nya.
  */
 export function workingOf(id: string, item: CatalogItem, snapshot: Snapshot): boolean {
-  if (item.category === 'scc-pwm' || item.category === 'inverter-offgrid') return false;
+  if (hasStatusLed(item.category)) return false;
   if (snapshot.components[id]?.condition !== 'ok') return false;
   return item.terminals.some(
     (terminal) =>

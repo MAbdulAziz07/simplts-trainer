@@ -39,7 +39,7 @@ function restReadings(solved: SolvedSystem, point: OperatingPoint): void {
     }
   }
   for (const node of topology.sccs) {
-    if (!itemOf(node.id, 'scc-pwm')) continue;
+    if (!itemOf(node.id, 'scc-pwm') && !itemOf(node.id, 'scc-mppt')) continue;
     point.sccs[node.id] = {
       status: node.busId ? 'idle' : 'no-battery',
       pvVoltageV: 0,
@@ -99,14 +99,24 @@ function readDcBuses(solved: SolvedSystem, point: OperatingPoint, offsetV: Offse
     for (const consumer of prepared.consumers) {
       readConsumer(consumer, busV + portOffsetV(consumer.port, reference, offsetV));
     }
-    prepared.sccs.forEach(({ node, item, strings: curves, vocStatus, consumers }, sccIndex) => {
+    prepared.sccs.forEach((controller, sccIndex) => {
+      const { node, strings: curves, vocStatus, consumers } = controller;
       const scc = round.sccs[sccIndex];
       if (!scc) return;
       const { chargeCurrentA, loadCurrentA } = scc;
       const batteryVoltageV = busV + portOffsetV(node.batPort, reference, offsetV);
       const isCharging = chargeCurrentA > 0;
-      // Sakelar PWM terbuka: terminal PV berada di Voc array.
-      const pvV = isCharging ? batteryVoltageV + item.electrical.switchDropV : pvArrayVocV(curves);
+      const selfW = batteryVoltageV * scc.selfA;
+      const chargeW = batteryVoltageV * chargeCurrentA;
+      // PWM: sakelar terbuka → terminal PV di Voc array. MPPT: titik kerja hasil pelacakan.
+      const isPwm = controller.kind === 'pwm';
+      const switchDropV = isPwm ? controller.item.electrical.switchDropV : 0;
+      const pvV = !isPwm
+        ? scc.pvVoltageV
+        : isCharging
+          ? batteryVoltageV + switchDropV
+          : pvArrayVocV(curves);
+      const pvW = pvV * scc.pvCurrentA;
       const active = !isCharging ? 'idle' : solution.regulated ? 'regulating' : 'charging';
       point.sccs[node.id] = {
         status: vocStatus === 'ok' ? active : vocStatus,
@@ -114,8 +124,8 @@ function readDcBuses(solved: SolvedSystem, point: OperatingPoint, offsetV: Offse
         chargeCurrentA,
         batteryVoltageV,
         loadCurrentA,
-        pvPowerW: pvV * chargeCurrentA,
-        lossW: item.electrical.switchDropV * chargeCurrentA + batteryVoltageV * scc.selfA,
+        pvPowerW: pvW,
+        lossW: (isPwm ? switchDropV * chargeCurrentA : Math.max(pvW - chargeW, 0)) + selfW,
       };
       const { loadPort } = node;
       for (const consumer of loadPort ? consumers : []) {

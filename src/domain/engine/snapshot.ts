@@ -62,6 +62,13 @@ export function componentStatus(
         loadConnected: scc?.loadConnected ?? true,
       };
     }
+    case 'scc-mppt': {
+      const status = frame.point.sccs[id]?.status;
+      return {
+        condition: status === 'fault' || status === 'damaged' ? 'fault' : 'ok',
+        chargeStage: state.sccById[id]?.stage ?? 'bulk',
+      };
+    }
     case 'inverter-offgrid':
       return { condition: inverterCondition(id, frame, state) };
     default:

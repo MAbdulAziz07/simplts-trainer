@@ -114,9 +114,15 @@ describe('componentStatus', () => {
   });
 
   it('alat yang belum dimodelkan = `unsupported`', () => {
+    const gti = place('gti1', 'inverter-gridtie');
+    const { frame, state } = frameOf([gti], []);
+    expect(componentStatus(gti, frame, state)).toEqual({ condition: 'unsupported' });
+  });
+
+  it('SCC MPPT: kondisi normal dan tahap isi dari keadaan', () => {
     const mppt = place('scc1', 'scc-mppt');
     const { frame, state } = frameOf([mppt], []);
-    expect(componentStatus(mppt, frame, state)).toEqual({ condition: 'unsupported' });
+    expect(componentStatus(mppt, frame, state)).toEqual({ condition: 'ok', chargeStage: 'bulk' });
   });
 });
 

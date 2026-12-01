@@ -16,6 +16,7 @@ export * from './components/cable';
 export * from './components/protection';
 export * from './components/load';
 export * from './components/scc';
+export * from './components/scc-mppt';
 export * from './components/inverter';
 export * from './components/grid';
 export * from './components/meter';

@@ -141,16 +141,6 @@ describe('solveOperatingPoint: keadaan khusus', () => {
     expect(point.dcBuses).toEqual([]);
   });
 
-  it('SCC MPPT: unsupported, tanpa angka bus', () => {
-    const components = [place('mppt1', 'scc-mppt'), place('bat1', 'battery')];
-    const point = operatingPoint(components, pair('bat1', 'mppt1', 'bat'));
-    expect(point.status).toBe('unsupported');
-    expect(point.dcBuses).toEqual([
-      { id: 'dc1', status: 'unsupported', voltageV: 0, batteryCurrentA: 0 },
-    ]);
-    expect(point.sccs).toEqual({});
-  });
-
   it('jaringan PLN ke beban AC: impor = beban + rugi kabel', () => {
     const components = [
       place('grid1', 'grid', { nominalVoltageV: 220 }),
