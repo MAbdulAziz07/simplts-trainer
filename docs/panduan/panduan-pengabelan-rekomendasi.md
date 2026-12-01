@@ -9,7 +9,7 @@ Panduan ini memandu Anda merangkai PLTS (Pembangkit Listrik Tenaga Surya) **off-
 
 > Semua angka di gambar adalah hasil aplikasi pada pukul 10.00, iradiasi ± 810 W/m². Angka di layar Anda bisa sedikit berbeda bila jam, cuaca, atau isi baterai berbeda.
 
-> **Batas aplikasi saat ini:** SimPLTS belum bisa *menjalankan* simulasi untuk SCC MPPT. Rangkaian paket ini bisa dirakit sampai lengkap, diperiksa (temuan 0), dan diukur tegangannya dengan multimeter. Namun saat simulasi dijalankan, SCC bertanda **N/A** dan lampu belum menyala. Panduan ini akan diperbarui setelah model MPPT tersedia.
+> **Hasil akhir di aplikasi:** setelah semua MCB ON dan simulasi dijalankan, layar SCC MPPT menunjukkan arus pengisian baterai, inverter menyala, dan kedua lampu beban menyala (Langkah 20).
 
 ---
 
@@ -360,15 +360,22 @@ Lihat segitiga temuan di kiri bawah (1). Angkanya harus **0**. Total ada **31 ka
 
 Nyalakan berurutan, dari sumber ke beban:
 
-1. **MCB DC 32 A** (1) ke ON: panel tersambung ke SCC dan mulai mengisi baterai.
+1. **MCB DC 32 A** (1) ke ON: panel tersambung ke SCC.
 2. **MCB DC 100 A** (2) ke ON: inverter mendapat daya dari baterai.
-3. **MCB AC 10 A** (3) ke ON: beban AC mendapat 220 V.
+3. **MCB AC 10 A** (3) ke ON: jalur ke beban AC terhubung.
+4. Tekan **Jalankan simulasi** (4) di kiri bawah. Tombol berubah menjadi tanda jeda.
 
-![Gambar 4.20. Semua MCB ON](gambar/R21-mcb-on.jpg)
+Amati hasilnya:
 
-*Gambar 4.20. Semua MCB ON*
+5. **Layar SCC** (5) menunjukkan baris **BAT ± 26,2 V 10,5 A** (arus pengisian ke baterai) dan **PV ± 48,0 V 5,8 A** (tegangan dan arus dari panel, di dalam jendela MPPT 35–85 V). Tanda centang hijau di sampingnya berarti SCC bekerja normal.
+6. **Lampu inverter** (6) hijau: inverter menyala dan mengeluarkan ± 220 V.
+7. **Beban AC dan beban DC** (7) menyala. Semua komponen bertanda **OK**.
 
-> **Catatan simulasi:** pada versi aplikasi saat ini, tombol **Jalankan simulasi** belum menghasilkan aliran daya untuk paket ini karena model SCC MPPT belum tersedia (SCC bertanda **N/A**, lampu belum menyala). Di sistem nyata, setelah langkah ini layar SCC menunjukkan arus pengisian, inverter menyala, dan multimeter **V~** di terminal L–N beban AC menunjukkan ± 220 V.
+![Gambar 4.20. Semua MCB ON dan simulasi berjalan](gambar/R21-mcb-on.jpg)
+
+*Gambar 4.20. Semua MCB ON dan simulasi berjalan*
+
+> **Coba ukur:** buka **Multimeter**, pilih **V~**, lalu tempelkan probe ke terminal **L** dan **N** beban AC. Layar menunjukkan ± 220 V. Arus SCC berubah mengikuti jam dan awan. Bila baterai sudah penuh, SCC menurunkan arus pengisian (tahap *absorption* lalu *float*).
 
 > Simpan hasil kerja dengan tombol **Simpan** (kanan atas). Berkas `.simplts.json` bisa dibuka lagi dengan tombol **Buka**.
 
@@ -472,4 +479,4 @@ Urutannya **kebalikan** dari saat memasang:
 
 ---
 
-*Panduan ini dibuat dari SimPLTS versi 26 November 2026, paket Rekomendasi, tingkat Pemula, layar 1366×768. Bila tampilan aplikasi berubah atau model SCC MPPT sudah tersedia, tangkapan layar perlu diperbarui.*
+*Panduan ini dibuat dari SimPLTS versi 26 November 2026, paket Rekomendasi, tingkat Pemula, layar 1366×768. Gambar 4.20 diperbarui 1 Desember 2026 setelah model SCC MPPT tersedia. Bila tampilan aplikasi berubah, tangkapan layar perlu diperbarui.*

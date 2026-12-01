@@ -2,6 +2,13 @@
 
 Entri terbaru di atas.
 
+## 2026-12-01 — Panduan Rekomendasi: Langkah 20 dengan simulasi menyala
+
+- Permintaan: memperbarui Langkah 20 dan gambar R21 panduan Rekomendasi setelah model SCC MPPT tersedia.
+- Diubah: docs/panduan/panduan-pengabelan-rekomendasi.md (catatan "Batas aplikasi" di awal diganti "Hasil akhir di aplikasi"; Langkah 20 kini 7 poin: MCB 1–3 ON, Jalankan simulasi (4), LCD SCC (5), lampu inverter (6), beban menyala (7), plus kotak "Coba ukur" V~ L–N; catatan penutup), docs/panduan/gambar/R21-mcb-on.jpg (tangkapan baru, simulasi berjalan, penanda 1–7), docs/panduan/panduan-pengabelan-rekomendasi.docx (teks yang sama dan gambar R21 diganti langsung di XML; format lain tetap), docs/LOG_SESI.md.
+- Cara: berkas .simplts.json 31 kabel dibuat dari tabel rek-sim.test.ts, dimuat lewat skrip Playwright sementara di 1366×768 (skala 1,5×), tingkat Pemula, baki dilipat, Paskan ke layar, simulasi 1× ± 6 s. Bacaan: LCD SCC BAT 26,2 V 10,5 A / PV 48,0 V 5,8 A, 811 W/m², kedua lampu menyala, temuan 0.
+- Catatan: ekspor PDF lewat Word macet (ada proses Word lain yang terbuka), jadi .docx diperiksa lewat isi XML (teks dan gambar), belum dilihat di Word. Bacaan V~ ± 220 V di "Coba ukur" berasal dari hasil engine, tidak difoto.
+
 ## 2026-12-01 — Diagnosis SCC MPPT N/A pada preset Rekomendasi, commit model MPPT
 
 - Permintaan: menelusuri mengapa Jalankan simulasi tidak mengalirkan daya pada paket Rekomendasi (SCC N/A) padahal paket Pemula berjalan.
