@@ -1,7 +1,7 @@
 // Apa yang ditunjukkan sebuah komponen di meja kerja, diturunkan dari snapshot simulasi. Fungsi
 // murni yang mengembalikan nilai sederhana (teks/angka), supaya komponen React hanya digambar
 // ulang saat tampilannya memang berubah.
-import type { CatalogItem, ComponentCondition, Snapshot } from '@/domain';
+import type { BmsCutoffReason, CatalogItem, ComponentCondition, Snapshot } from '@/domain';
 
 /** Lampu indikator SCC/inverter: hijau normal, kuning peringatan, merah gangguan. */
 export type LedState = 'off' | 'green' | 'green-blink' | 'yellow' | 'red';
@@ -137,6 +137,17 @@ export const BADGE_TONE: Partial<Record<ComponentCondition, BadgeTone>> = {
   fault: 'danger',
   damaged: 'broken',
   unsupported: 'muted',
+};
+
+/**
+ * Warna tanda BMS menurut sebabnya: putus karena tegangan hanya memblokir satu arah dan pulih
+ * sendiri (peringatan); putus karena arus terkunci sampai direset (trip).
+ */
+export const BMS_CAUSE_TONE: Record<BmsCutoffReason, BadgeTone> = {
+  'under-voltage': 'warning',
+  'over-voltage': 'warning',
+  'over-current': 'trip',
+  'short-circuit': 'trip',
 };
 
 /** Arus di bawah ini tidak dianimasikan. */

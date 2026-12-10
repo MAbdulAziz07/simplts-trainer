@@ -1,6 +1,7 @@
 // Keadaan awal simulasi dan turunannya untuk solver: rangkaian yang masih tersambung dan
 // `SolverState` (docs/MODEL_FISIKA.md §12 butir 3).
 import { SWITCH_CATEGORIES } from '../circuit/bridges';
+import { bmsBlock } from '../components/bms';
 import type { PlacedComponent, Wire } from '../circuit/types';
 import type { SimControls, SimState } from './step-types';
 import type { SccState, SolverState } from './types';
@@ -59,12 +60,15 @@ export interface ActiveCircuit {
 }
 
 /**
- * Rangkaian yang masih menghantar: kabel rusak dan kabel ke komponen rusak atau ke baterai yang
- * diputus BMS dibuang; fuse putus dan MCB rusak dianggap OFF.
+ * Rangkaian yang masih menghantar: kabel rusak dan kabel ke komponen rusak atau ke baterai/BMS
+ * yang diputus BMS karena arus dibuang; fuse putus dan MCB rusak dianggap OFF. BMS yang memutus
+ * karena tegangan tetap menghantar satu arah (`toSolverState`).
  */
 export function activeCircuit(state: SimState, wires: readonly Wire[]): ActiveCircuit {
   const isolated = new Set(state.damagedComponentIds);
-  for (const [id, bms] of Object.entries(state.bmsById)) if (bms.open) isolated.add(id);
+  for (const [id, bms] of Object.entries(state.bmsById)) {
+    if (bmsBlock(bms) === 'all') isolated.add(id);
+  }
   const deadWires = new Set(state.damagedWireIds);
   const open = new Set([...state.blownFuseIds, ...state.damagedComponentIds]);
   return {
@@ -94,8 +98,14 @@ export function toSolverState(state: SimState, controls: SimControls = {}): Solv
   }
   const inverterOnById: Record<string, boolean> = {};
   for (const [id, inverter] of Object.entries(state.inverterById)) inverterOnById[id] = inverter.on;
+  const bmsBlockById: Record<string, 'discharge' | 'charge'> = {};
+  for (const [id, bms] of Object.entries(state.bmsById)) {
+    const block = bmsBlock(bms);
+    if (block && block !== 'all') bmsBlockById[id] = block;
+  }
   return {
     ...settings,
+    ...(Object.keys(bmsBlockById).length > 0 && { bmsBlockById }),
     socPctByBatteryId: state.socPctByBatteryId,
     sccById,
     inverterOnById,

@@ -348,11 +348,13 @@ Swa-lepas: SoC <- SoC - 0.001*dt/86400   (VRLA ≈ 0.1%/hari, ≤ 3%/bulan; LFP 
 
 | Perlindungan | Ambang | Aksi | Sumber |
 |---|---|---|---|
-| Tegangan lebih | `Vcv` + 0.2 V (mis. 58.6 V pada 51.2 V) | Putus charge | D (MBL48: 58.4 ±0.2) |
-| Tegangan kurang | `Vcut` per sel × N | Putus discharge; pulih saat charger tersambung/reset | D |
+| Tegangan lebih | `Vcv` + 0.2 V (mis. 58.6 V pada 51.2 V) | Blok charge saja (discharge tetap boleh); pulih sendiri saat tidak diisi dan V ≤ 0,93 × ambang, atau reset | D (MBL48: 58.4 ±0.2); pulih A |
+| Tegangan kurang | `Vcut` per sel × N | Blok discharge saja (charge tetap boleh); pulih sendiri saat diisi dan V ≥ 1,14 × ambang (24 V: 25,5 V ≈ 3,2 V/sel), atau reset | D; pulih A |
 | Arus lebih discharge | `> Idis_max` lebih dari 10 s (pulsa ≤ `Ipulse` < 3 s) | Putus; indikator | D (nilai arus), A (waktu) |
 | Hubung singkat | `> 3·Idis_max` | Putus dalam 1 ms, kunci sampai beban dilepas | A |
 | Suhu | Charge di luar 0–45 °C (5–50 °C Victron) | Blok charge | D |
+
+Model (src/domain/components/bms.ts): putus karena tegangan memblokir satu arah arus bank (`BatteryBank.blocked`) dan kabel tetap tersambung; putus karena arus lebih atau hubung singkat melepas semua kabel BMS/baterai dan terkunci sampai Reset. Pemulihan sendiri memberi kejadian `bms-recover`. BMS eksternal membaca tegangan dan arus bus DC yang dilewatinya, bukan tegangan tiap sel; faktor pulih 1,14 dan 0,93 [PERLU VERIFIKASI] dengan datasheet BMS. Batas suhu dan *balancing* belum dimodelkan. Baterai `externalBmsRequired` yang kedua kutubnya tidak lewat BAT+/BAT− BMS, atau terminal BMS-nya tidak ke SEL, memberi temuan peringatan `bms-missing`.
 
 Konsekuensi untuk US13: pada baterai dengan BMS, hubung singkat memutus lewat BMS terlebih dulu, tidak lewat MCB. Pada VRLA tanpa BMS, hubung singkat baterai hanya terhenti oleh MCB/fuse.
 

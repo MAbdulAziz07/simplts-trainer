@@ -49,12 +49,21 @@ describe('activeCircuit', () => {
       ...base,
       closedSwitchIds: ['f1', 'mcb1'],
       blownFuseIds: ['f1'],
-      bmsById: { bat1: { open: true, overCurrentS: 0 } },
+      bmsById: { bat1: { open: true, reason: 'over-current' as const, overCurrentS: 0 } },
     };
     const active = activeCircuit(state, [...BREAKER_WIRES, wire('bat1.pos', 'f1.in')]);
     expect(active.wires.some((w) => w.from.componentId === 'bat1')).toBe(false);
     expect(active.wires).toHaveLength(4);
     expect(active.closedSwitchIds).toEqual(['mcb1']);
+  });
+
+  it('BMS yang memutus karena tegangan tetap tersambung (hanya satu arah diblokir)', () => {
+    const state = {
+      ...base,
+      bmsById: { bat1: { open: true, reason: 'under-voltage' as const, overCurrentS: 0 } },
+    };
+    const wires = [...BREAKER_WIRES, wire('bat1.pos', 'f1.in')];
+    expect(activeCircuit(state, wires).wires).toEqual(wires);
   });
 });
 
@@ -88,6 +97,23 @@ describe('toSolverState', () => {
       sccById: { scc1: { stage: 'bulk', absorptionElapsedS: 0, loadConnected: true } },
     });
     expect(toSolverState(state).sccById).toEqual({ scc1: { stage: 'bulk', loadConnected: true } });
+  });
+
+  it('BMS yang memutus karena tegangan diteruskan sebagai arah yang diblokir', () => {
+    const open = (reason: 'under-voltage' | 'over-voltage' | 'over-current') => ({
+      open: true,
+      reason,
+      overCurrentS: 0,
+    });
+    const state = createSimState([], {
+      bmsById: {
+        bat1: open('under-voltage'),
+        bms1: open('over-voltage'),
+        bat2: open('over-current'),
+        bat3: { open: false, overCurrentS: 0 },
+      },
+    });
+    expect(toSolverState(state).bmsBlockById).toEqual({ bat1: 'discharge', bms1: 'charge' });
   });
 });
 

@@ -35,6 +35,11 @@ export interface SolverState {
   gridAvailableById?: Readonly<Record<string, boolean>>;
   /** Suhu konduktor kabel; bawaan suhu sekitar. */
   conductorTempCByWireId?: Readonly<Record<string, number>>;
+  /**
+   * Arah arus baterai yang diblokir BMS yang memutus karena tegangan, per id baterai (BMS di dalam)
+   * atau per id BMS eksternal; bawaan tidak ada.
+   */
+  bmsBlockById?: Readonly<Record<string, 'discharge' | 'charge'>>;
 }
 
 export interface SolverInput {

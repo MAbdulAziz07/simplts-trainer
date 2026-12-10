@@ -31,6 +31,13 @@ function inverterCondition(id: string, frame: SimFrame, state: SimState): Compon
   return simState && !simState.on ? (simState.offReason ?? 'off') : 'off';
 }
 
+/** BMS (di dalam baterai atau eksternal) yang memutus: `cutoff` beserta sebabnya. */
+function bmsStatus(state: SimState, id: string): ComponentStatus {
+  const bms = state.bmsById[id];
+  if (!bms?.open) return { condition: 'ok' };
+  return { condition: 'cutoff', ...(bms.reason && { cause: bms.reason }) };
+}
+
 /** Status satu komponen pada keadaan dan titik kerja ini. */
 export function componentStatus(
   { id, item }: PlacedComponent,
@@ -44,12 +51,9 @@ export function componentStatus(
   }
   switch (item.category) {
     case 'battery':
-      return {
-        condition: state.bmsById[id]?.open ? 'cutoff' : 'ok',
-        socPct: state.socPctByBatteryId[id] ?? 100,
-      };
+      return { ...bmsStatus(state, id), socPct: state.socPctByBatteryId[id] ?? 100 };
     case 'bms':
-      return { condition: state.bmsById[id]?.open ? 'cutoff' : 'ok' };
+      return bmsStatus(state, id);
     case 'scc-pwm': {
       const status = frame.point.sccs[id]?.status;
       const scc = state.sccById[id];

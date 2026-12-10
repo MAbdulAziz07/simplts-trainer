@@ -76,6 +76,7 @@ export const SIM_EVENT_KINDS = [
   'mcb-trip',
   'fuse-blown',
   'bms-cutoff',
+  'bms-recover',
   'inverter-lvd',
   'inverter-hvd',
   'inverter-overload',
@@ -167,6 +168,8 @@ export type ComponentCondition = (typeof COMPONENT_CONDITIONS)[number];
 
 export interface ComponentStatus {
   condition: ComponentCondition;
+  /** Sebab BMS memutus, bila `condition` = `cutoff`. */
+  cause?: BmsCutoffReason;
   socPct?: number;
   thermalDose?: number;
   chargeStage?: SccChargeStage;

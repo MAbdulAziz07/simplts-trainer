@@ -72,12 +72,16 @@ describe('componentStatus', () => {
     expect(componentStatus(inverter, collapsed.frame, collapsed.state).condition).toBe('collapsed');
   });
 
-  it('baterai yang diputus BMS = `cutoff`', () => {
+  it('baterai yang diputus BMS = `cutoff` beserta sebabnya', () => {
     const battery = bmsBattery('bat1');
     const { frame, state } = frameOf([battery, place('load1', 'load-dc')], directLoadWires(), {
       state: { bmsById: { bat1: { open: true, reason: 'over-current', overCurrentS: 0 } } },
     });
-    expect(componentStatus(battery, frame, state)).toEqual({ condition: 'cutoff', socPct: 100 });
+    expect(componentStatus(battery, frame, state)).toEqual({
+      condition: 'cutoff',
+      cause: 'over-current',
+      socPct: 100,
+    });
   });
 
   it('SCC membawa tahap pengisian dan keadaan terminal beban', () => {

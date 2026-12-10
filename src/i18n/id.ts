@@ -201,6 +201,11 @@ export const id = {
       explanation:
         'Badan alat tidak terhubung ke elektrode pembumian sehingga berbahaya saat terjadi gangguan isolasi. Sambungkan terminal PE ke rel PE dan elektrode pembumian.',
     },
+    'bms-missing': {
+      message: 'Baterai lithium tanpa BMS',
+      explanation:
+        'Baterai ini tidak punya BMS di dalam. Tanpa BMS, baterai bisa terkuras habis atau terisi berlebih dan selnya rusak. Lewatkan kedua kutub baterai ke BAT+/BAT− BMS, sambungkan sistem ke SIS+/SIS−, dan hubungkan terminal BMS baterai ke terminal SEL.',
+    },
     'live-rewiring': {
       message: 'Merangkai saat MCB masih ON',
       explanation:

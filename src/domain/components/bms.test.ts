@@ -3,6 +3,9 @@ import {
   BMS_CLOSED,
   BMS_DEFAULT_OVER_CURRENT_DELAY_S,
   BMS_DEFAULT_SHORT_CIRCUIT_FACTOR,
+  BMS_OVER_VOLTAGE_RELEASE_FACTOR,
+  BMS_UNDER_VOLTAGE_RELEASE_FACTOR,
+  bmsBlock,
   bmsLimits,
   bmsStep,
 } from './bms';
@@ -82,14 +85,48 @@ describe('bmsStep', () => {
     expect(bmsStep(LIMITS, BMS_CLOSED, 58.7, -5, 1).open).toBe(false);
   });
 
-  it('yang sudah putus tetap terkunci', () => {
+  it('tegangan kurang pulih saat diisi sampai tegangan pulih', () => {
     const open = bmsStep(LIMITS, BMS_CLOSED, 39, -10, 1);
-    expect(bmsStep(LIMITS, open, 52, 0, 60)).toBe(open);
+    const releaseV = 40 * BMS_UNDER_VOLTAGE_RELEASE_FACTOR;
+    expect(bmsStep(LIMITS, open, releaseV + 1, 0, 60)).toBe(open);
+    expect(bmsStep(LIMITS, open, releaseV - 0.1, 10, 60)).toBe(open);
+    expect(bmsStep(LIMITS, open, releaseV, 10, 60)).toEqual(BMS_CLOSED);
+  });
+
+  it('tegangan lebih pulih saat tidak diisi dan tegangan turun ke tegangan pulih', () => {
+    const open = bmsStep(LIMITS, BMS_CLOSED, 59, 5, 1);
+    const releaseV = 58.6 * BMS_OVER_VOLTAGE_RELEASE_FACTOR;
+    expect(bmsStep(LIMITS, open, releaseV - 1, 5, 60)).toBe(open);
+    expect(bmsStep(LIMITS, open, releaseV + 0.1, -5, 60)).toBe(open);
+    expect(bmsStep(LIMITS, open, releaseV, -5, 60)).toEqual(BMS_CLOSED);
+  });
+
+  it('arus lebih dan hubung singkat tetap terkunci', () => {
+    const overCurrent = { open: true, reason: 'over-current' as const, overCurrentS: 0 };
+    const shorted = bmsStep(LIMITS, BMS_CLOSED, 45, -301, 0.01);
+    expect(bmsStep(LIMITS, overCurrent, 52, 10, 60)).toBe(overCurrent);
+    expect(bmsStep(LIMITS, shorted, 52, 10, 60)).toBe(shorted);
   });
 
   it('tanpa ambang arus: arus berapa pun tidak memutus', () => {
     const limits = bmsLimits({ internalBms: true });
     if (!limits) throw new Error('batas BMS uji tidak terbentuk');
     expect(bmsStep(limits, BMS_CLOSED, 50, -1000, 60)).toEqual(BMS_CLOSED);
+  });
+});
+
+describe('bmsBlock', () => {
+  it('tersambung: tidak ada blokir', () => {
+    expect(bmsBlock(undefined)).toBeUndefined();
+    expect(bmsBlock(BMS_CLOSED)).toBeUndefined();
+  });
+
+  it('tegangan kurang melarang melepas, tegangan lebih melarang mengisi, arus memutus semua', () => {
+    const open = (reason: 'under-voltage' | 'over-voltage' | 'over-current' | 'short-circuit') =>
+      bmsBlock({ open: true, reason, overCurrentS: 0 });
+    expect(open('under-voltage')).toBe('discharge');
+    expect(open('over-voltage')).toBe('charge');
+    expect(open('over-current')).toBe('all');
+    expect(open('short-circuit')).toBe('all');
   });
 });

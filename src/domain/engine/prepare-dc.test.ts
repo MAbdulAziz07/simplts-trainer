@@ -5,7 +5,7 @@ import { OFFGRID_COMPONENTS, OFFGRID_WIRES, pair, place, wire } from '../circuit
 import { BATTERY_LFP_24V_100AH, PV_240W_60P } from '../components/test-fixtures';
 import type { PvModuleItem } from '../types';
 import { NOON } from './engine-fixtures';
-import { itemLookup, prepareDcBus, pvModuleCurve } from './prepare-dc';
+import { busBmsIds, itemLookup, prepareDcBus, pvModuleCurve } from './prepare-dc';
 import type { SolverState } from './types';
 
 function prepare(components: readonly PlacedComponent[], wires: readonly Wire[], state = {}) {
@@ -14,6 +14,44 @@ function prepare(components: readonly PlacedComponent[], wires: readonly Wire[],
   if (!bus) throw new Error('rangkaian uji tanpa bus baterai');
   return prepareDcBus(bus, topology, itemLookup(topology.components), NOON, state as SolverState);
 }
+
+/** Baterai → BMS eksternal (BAT+/BAT− → SIS+/SIS−) → beban DC. */
+function externalBmsCircuit() {
+  const bms = place('bms1', 'bms', {}, [
+    ['bat-pos', 'dc+'],
+    ['bat-neg', 'dc-'],
+    ['sys-pos', 'dc+'],
+    ['sys-neg', 'dc-'],
+  ]);
+  return {
+    components: [place('bat1', 'battery', BATTERY_LFP_24V_100AH), bms, place('load1', 'load-dc')],
+    wires: [
+      wire('bat1.pos', 'bms1.bat-pos'),
+      wire('bat1.neg', 'bms1.bat-neg'),
+      wire('bms1.sys-pos', 'load1.a'),
+      wire('bms1.sys-neg', 'load1.b'),
+    ],
+  };
+}
+
+describe('busBmsIds', () => {
+  it('BMS eksternal yang dilewati bus baterai', () => {
+    const { components, wires } = externalBmsCircuit();
+    const topology = recognizeSubsystems(components, wires);
+    const [bus] = topology.dcBuses;
+    if (!bus) throw new Error('rangkaian uji tanpa bus baterai');
+    expect(busBmsIds(bus, topology)).toEqual(['bms1']);
+  });
+
+  it('BMS yang belum dikabeli tidak berada di bus', () => {
+    const { components } = externalBmsCircuit();
+    const wires = [wire('bat1.pos', 'load1.a'), wire('bat1.neg', 'load1.b')];
+    const topology = recognizeSubsystems(components, wires);
+    const [bus] = topology.dcBuses;
+    if (!bus) throw new Error('rangkaian uji tanpa bus baterai');
+    expect(busBmsIds(bus, topology)).toEqual([]);
+  });
+});
 
 describe('itemLookup', () => {
   const itemOf = itemLookup(OFFGRID_COMPONENTS);
@@ -116,6 +154,20 @@ describe('prepareDcBus', () => {
     const components = [place('bat1', 'battery'), place('load1', 'load-dc')];
     const wires = [wire('bat1.pos', 'load1.a'), wire('bat1.neg', 'load1.b')];
     expect(prepare(components, wires).consumers.map((consumer) => consumer.id)).toEqual(['load1']);
+  });
+
+  it('BMS eksternal yang memutus karena tegangan memblokir satu arah bank di busnya', () => {
+    const { components, wires } = externalBmsCircuit();
+    expect(prepare(components, wires).bank?.blocked).toBeUndefined();
+    const blocked = { bmsBlockById: { bms1: 'discharge' } };
+    expect(prepare(components, wires, blocked).bank?.blocked).toBe('discharge');
+  });
+
+  it('BMS di dalam baterai: arah diblokir menurut id baterai', () => {
+    const components = [place('bat1', 'battery', BATTERY_LFP_24V_100AH), place('load1', 'load-dc')];
+    const wires = [wire('bat1.pos', 'load1.a'), wire('bat1.neg', 'load1.b')];
+    const blocked = { bmsBlockById: { bat1: 'charge' } };
+    expect(prepare(components, wires, blocked).bank?.blocked).toBe('charge');
   });
 
   it('bank dari dua jenis baterai: tidak dihitung', () => {

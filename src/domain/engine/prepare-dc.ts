@@ -69,7 +69,37 @@ export function pvModuleCurve(
   return pvCurveAt(module.electrical, irradianceWm2, cellTempC);
 }
 
-function prepareBank(bus: DcBus, itemOf: ItemLookup, state: SolverState): BatteryBank | undefined {
+/** BMS eksternal yang terminal BAT+ atau SIS+-nya berada di net positif bus. */
+export function busBmsIds(bus: DcBus, topology: SystemTopology): string[] {
+  return topology.components
+    .filter(({ id, item }) => {
+      if (item.category !== 'bms') return false;
+      const nets = topology.netlist.netIdByTerminal[id] ?? {};
+      return [nets['bat-pos'], nets['sys-pos']].includes(bus.posNetId);
+    })
+    .map(({ id }) => id);
+}
+
+/** Arah yang diblokir BMS untuk bank: dari BMS di dalam baterainya atau BMS eksternal di bus. */
+function bankBlock(
+  ids: readonly string[],
+  bmsIds: readonly string[],
+  state: SolverState,
+): BatteryBank['blocked'] {
+  const blocks = [...ids, ...bmsIds].map((id) => state.bmsBlockById?.[id]);
+  return blocks.includes('discharge')
+    ? 'discharge'
+    : blocks.includes('charge')
+      ? 'charge'
+      : undefined;
+}
+
+function prepareBank(
+  bus: DcBus,
+  topology: SystemTopology,
+  itemOf: ItemLookup,
+  state: SolverState,
+): BatteryBank | undefined {
   const { strings, irregular } = bus.battery;
   const ids = strings.flat();
   const items = ids.map((id) => itemOf(id, 'battery'));
@@ -83,11 +113,13 @@ function prepareBank(bus: DcBus, itemOf: ItemLookup, state: SolverState): Batter
     (sumPct, id) => sumPct + (state.socPctByBatteryId?.[id] ?? DEFAULT_SOC_PCT),
     0,
   );
+  const blocked = bankBlock(ids, busBmsIds(bus, topology), state);
   return {
     electrical: first.electrical,
     seriesCount,
     parallelCount: strings.length,
     socPct: socSumPct / ids.length,
+    ...(blocked && { blocked }),
   };
 }
 
@@ -99,7 +131,7 @@ export function prepareDcBus(
   environment: SolverEnvironment,
   state: SolverState,
 ): PreparedBus {
-  const bank = prepareBank(bus, itemOf, state);
+  const bank = prepareBank(bus, topology, itemOf, state);
   const nodes = topology.sccs.filter((node) => node.busId === bus.id);
   const consumers = topology.dcConsumers.filter((consumer) => consumer.busId === bus.id);
   const sccs: PreparedScc[] = [];

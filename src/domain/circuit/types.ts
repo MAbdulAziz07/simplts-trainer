@@ -100,6 +100,7 @@ export const FINDING_CODES = [
   'gridtie-without-grid',
   'pe-not-connected',
   'live-rewiring',
+  'bms-missing',
 ] as const;
 export type FindingCode = (typeof FINDING_CODES)[number];
 

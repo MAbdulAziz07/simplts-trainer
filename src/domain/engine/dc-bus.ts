@@ -22,6 +22,8 @@ export interface BatteryBank {
   seriesCount: number;
   parallelCount: number;
   socPct: number;
+  /** Arah yang diblokir BMS (tegangan kurang / tegangan lebih); bawaan tidak ada. */
+  blocked?: 'discharge' | 'charge';
 }
 
 /** Sumber arus ke bus (SCC): arus tersedia turun terhadap tegangan, nol di atas `limitV`. */
@@ -52,20 +54,21 @@ export function bankRestVoltageV(bank: BatteryBank): number {
 /**
  * Arus bank pada tegangan terminal bank: positif = melepas, negatif = diisi (dibatasi penerimaan
  * baterai, §4.3). Di antara tegangan lepas dan tegangan isi tanpa arus, baterai tidak berarus.
- * Bank kosong (SoC 0%) tidak lagi melepas arus, tetapi masih bisa diisi.
+ * Bank kosong (SoC 0%) atau yang dilarang melepas oleh BMS tidak melepas arus, tetapi masih bisa
+ * diisi; bank yang dilarang mengisi tidak menerima arus isi.
  */
 export function bankCurrentA(bank: BatteryBank, terminalVoltageV: number): number {
-  const { electrical, socPct, seriesCount, parallelCount } = bank;
+  const { electrical, socPct, seriesCount, parallelCount, blocked } = bank;
   const unitV = terminalVoltageV / seriesCount;
   const dischargeBaseV = batteryDischargeVoltageV(electrical, socPct, 0);
   if (unitV < dischargeBaseV) {
-    if (socPct <= 0) return 0;
+    if (socPct <= 0 || blocked === 'discharge') return 0;
     const resistanceOhm = batteryResistanceOhm(electrical, socPct);
     const unitA = resistanceOhm > 0 ? (dischargeBaseV - unitV) / resistanceOhm : Infinity;
     return parallelCount * unitA;
   }
   const chargeBaseV = batteryChargeVoltageV(electrical, socPct, 0);
-  if (unitV <= chargeBaseV) return 0;
+  if (unitV <= chargeBaseV || blocked === 'charge') return 0;
   const chargeOhm = batteryChargeVoltageV(electrical, socPct, 1) - chargeBaseV;
   const unitA = chargeOhm > 0 ? (unitV - chargeBaseV) / chargeOhm : Infinity;
   return -parallelCount * Math.min(unitA, batteryAcceptanceA(electrical, socPct));

@@ -2,6 +2,16 @@
 
 Entri terbaru di atas.
 
+## 2026-12-10 — BMS: blokir satu arah, pulih sendiri, temuan "tanpa BMS", tampilan per sebab
+
+- Permintaan: memperbaiki tiga selisih BMS dengan kondisi nyata (putus dua arah, tidak pulih sendiri, tidak ada teguran bila baterai wajib BMS dipakai tanpa BMS) dan menampilkan hasilnya. Rencana 5 poin + butir tampilan disetujui.
+- Mesin: putus karena tegangan kurang hanya melarang baterai melepas (PV tetap mengisi); tegangan lebih hanya melarang mengisi; arus lebih dan hubung singkat tetap memutus semua dan menunggu Reset. Pulih sendiri: tegangan kurang saat diisi dan V ≥ 1,14 × ambang (24 V: 25,5 V); tegangan lebih saat tidak diisi dan V ≤ 0,93 × ambang [PERLU VERIFIKASI]. Kejadian baru `bms-recover`; status komponen membawa `cause`.
+- Diubah (domain): components/bms.ts (`bmsBlock`, pemulihan), engine/dc-bus.ts (`BatteryBank.blocked`), prepare-dc.ts (`busBmsIds`, blokir bank dari BMS di dalam atau eksternal), sim-state.ts (hanya blokir `all` yang melepas kabel; `bmsBlockById` ke solver), device-events.ts, snapshot.ts, step-types.ts, types.ts; circuit/validate-bms.ts (baru: temuan peringatan `bms-missing`), validate.ts, types.ts. Test: bms, dc-bus, prepare-dc, sim-state, device-events, snapshot, scenario-events, scenario-findings, validate-bms (baru), src/data/presets/rek-sim.test.ts (pagi: BMS membiarkan PV mengisi lalu pulih; tanpa BMS: temuan `bms-missing`).
+- Diubah (tampilan): src/i18n/id-sim.ts (label BMS V↓/V↑/A↑/HS, tooltip, teks toast), src/i18n/id.ts (teks temuan), features/workbench/status/ConditionBadge.tsx dan indicators.ts (warna kuning untuk putus tegangan, merah untuk putus arus), status/useBmsToasts.ts (+ test, baru), Workbench.tsx. Dokumen: docs/MODEL_FISIKA.md §4.5.
+- Di aplikasi (skrip Playwright sementara, 1366×768, rangkaian 31 kabel, baterai diubah 10 Ah agar cepat, 60×): tanda "BMS V↓" kuning dengan tooltip, toast "BMS memutus (tegangan rendah)", SCC tetap mengisi ± 11 A; setelah MCB inverter OFF muncul toast "BMS tersambung lagi" dan tanda kembali OK; tanpa galat konsol.
+- Pemeriksaan: npm run check lolos (lint, test, build).
+- Catatan: dengan baterai sangat kecil (2 Ah) pada 60×, BMS bisa putus–pulih–putus dalam beberapa detik nyata karena satu langkah menempuh 60 s; pada 100 Ah siklusnya puluhan menit simulasi. BMS eksternal membaca tegangan bus, bukan tegangan tiap sel; saat putus karena tegangan kurang dan bus runtuh, terminal baterai ikut terbaca 0 V. Suhu dan *balancing* belum dimodelkan.
+
 ## 2026-12-01 — Baterai 0% tidak lagi memasok beban; BMS eksternal memutus
 
 - Permintaan: pada paket Rekomendasi, beban tetap menyala saat baterai 0%. Rencana 5 poin disetujui.

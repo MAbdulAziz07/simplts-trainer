@@ -2,6 +2,7 @@
 // kWh meter rusak karena arus lebih (docs/MODEL_FISIKA.md §2.3, §4.5, §10.2).
 import { BMS_CLOSED, bmsLimits, bmsStep, type BmsLimits } from '../components/bms';
 import { externalBmsLimits } from '../components/bms-external';
+import { busBmsIds } from './prepare-dc';
 import type { Reading } from './types';
 import type { SimEvent, SimFrame, SimState, StepOutcome } from './step-types';
 
@@ -26,23 +27,24 @@ function internalBmsPoints(frame: SimFrame): GuardedPoint[] {
  * net positif bus). BMS yang belum berada di bus mana pun tidak diperiksa.
  */
 function externalBmsPoints(frame: SimFrame): GuardedPoint[] {
-  const { netlist, dcBuses, components } = frame.topology;
-  return components.flatMap(({ id, item }) => {
-    if (item.category !== 'bms') return [];
-    const nets = netlist.netIdByTerminal[id] ?? {};
-    const bus = dcBuses.find((candidate) =>
-      [nets['bat-pos'], nets['sys-pos']].includes(candidate.posNetId),
-    );
-    const point = bus && frame.point.dcBuses.find((candidate) => candidate.id === bus.id);
+  const { topology } = frame;
+  return topology.dcBuses.flatMap((bus) => {
+    const point = frame.point.dcBuses.find((candidate) => candidate.id === bus.id);
     if (!point) return [];
-    const limits = externalBmsLimits(item.electrical, item.protection);
-    return [{ id, limits, reading: { voltageV: point.voltageV, currentA: point.batteryCurrentA } }];
+    const reading = { voltageV: point.voltageV, currentA: point.batteryCurrentA };
+    return busBmsIds(bus, topology).flatMap((id) => {
+      const item = frame.solved.itemOf(id, 'bms');
+      return item
+        ? [{ id, limits: externalBmsLimits(item.electrical, item.protection), reading }]
+        : [];
+    });
   });
 }
 
 /**
- * Keadaan BMS (di dalam baterai dan eksternal) setelah `dtS`; BMS yang memutus melepas semua
- * kabelnya (`activeCircuit`) dan terkunci sampai direset.
+ * Keadaan BMS (di dalam baterai dan eksternal) setelah `dtS`. BMS yang memutus karena tegangan
+ * memblokir satu arah arus baterai (`toSolverState`) dan pulih sendiri (`bms-recover`); yang
+ * memutus karena arus melepas semua kabelnya (`activeCircuit`) dan terkunci sampai direset.
  */
 export function stepBms(frame: SimFrame, state: SimState, dtS: number): StepOutcome {
   const bmsById = { ...state.bmsById };
@@ -59,13 +61,14 @@ export function stepBms(frame: SimFrame, state: SimState, dtS: number): StepOutc
     // Mulai atau berhentinya penghitung tunda juga dihitung per langkah dasar.
     transition ||=
       next.open !== previous.open || next.overCurrentS > 0 !== previous.overCurrentS > 0;
-    if (!next.open || previous.open) continue;
-    instant ||= next.reason !== 'over-current';
+    if (next.open === previous.open) continue;
+    const cause = next.open ? next.reason : previous.reason;
+    instant ||= cause !== 'over-current';
     events.push({
-      kind: 'bms-cutoff',
+      kind: next.open ? 'bms-cutoff' : 'bms-recover',
       timeS: state.timeS + dtS,
       componentId: id,
-      ...(next.reason && { cause: next.reason }),
+      ...(cause && { cause }),
       params: { voltageV: reading.voltageV, currentA: reading.currentA },
     });
   }

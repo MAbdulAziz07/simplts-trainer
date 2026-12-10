@@ -42,6 +42,15 @@ describe('bankCurrentA', () => {
     expect(bankCurrentA(bank(0), 14)).toBeLessThan(0);
   });
 
+  it('BMS melarang melepas: tidak melepas tetapi bisa diisi; melarang mengisi: kebalikannya', () => {
+    const noDischarge = { ...bank(50), blocked: 'discharge' as const };
+    const noCharge = { ...bank(50), blocked: 'charge' as const };
+    expect(bankCurrentA(noDischarge, 5)).toBe(0);
+    expect(bankCurrentA(noDischarge, 14)).toBeLessThan(0);
+    expect(bankCurrentA(noCharge, 14)).toBe(0);
+    expect(bankCurrentA(noCharge, 5)).toBeGreaterThan(0);
+  });
+
   it('bank kosong dengan beban dan tanpa sumber: bus runtuh', () => {
     expect(solveBus(bank(0), 0, [], () => 10).collapsed).toBe(true);
   });

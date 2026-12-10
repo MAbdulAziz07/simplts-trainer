@@ -2,6 +2,7 @@
 // Teks tiap temuan (pesan singkat dan penjelasan) ada di src/i18n/id.ts, dicari lewat `code`.
 import { FINDING_CODES, FINDING_SEVERITIES } from './types';
 import type { Finding, ValidationInput } from './types';
+import { bmsMissing } from './validate-bms';
 import { buildContext } from './validate-context';
 import type { Rule } from './validate-context';
 import { cableUnknown, overcurrent } from './validate-current';
@@ -29,6 +30,7 @@ const RULES: readonly Rule[] = [
   acLoadOnDc,
   gridtieWithoutGrid,
   peNotConnected,
+  bmsMissing,
   liveRewiring,
 ];
 

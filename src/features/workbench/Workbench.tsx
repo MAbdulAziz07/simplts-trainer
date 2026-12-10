@@ -22,6 +22,7 @@ import { WireEdge } from './edges/WireEdge';
 import { FitOnLoad } from './FitOnLoad';
 import { GRID_PX, type ComponentFlowNode, type WireFlowEdge } from './flow-types';
 import { ComponentNode } from './nodes/ComponentNode';
+import { useBmsToasts } from './status/useBmsToasts';
 import { Toast } from './Toast';
 import { useFlowEdges } from './useFlowEdges';
 import { useFlowHandlers } from './useFlowHandlers';
@@ -76,6 +77,7 @@ export function Workbench() {
   const placing = useInstrumentStore((state) => state.placing);
   const pointingCause = useUiStore((state) => state.pointingCause);
   useWorkbenchShortcuts();
+  useBmsToasts();
   const isEmpty = nodes.length === 0;
 
   return (

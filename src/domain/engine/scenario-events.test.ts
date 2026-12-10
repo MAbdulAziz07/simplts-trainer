@@ -145,9 +145,11 @@ const CASES: EventCase[] = [
 ];
 
 describe('salah pakai → kejadian saat dijalankan', () => {
-  it('daftar skenario mencakup semua jenis kejadian', () => {
+  it('daftar skenario mencakup semua jenis kejadian gangguan', () => {
     const kinds = new Set(CASES.map((fault) => fault.event.kind));
-    expect([...kinds].sort()).toEqual([...SIM_EVENT_KINDS].sort());
+    // `bms-recover` adalah pemulihan, bukan akibat salah pakai (diuji di rek-sim.test.ts).
+    const faultKinds = SIM_EVENT_KINDS.filter((kind) => kind !== 'bms-recover');
+    expect([...kinds].sort()).toEqual([...faultKinds].sort());
   });
 
   it.each(CASES)('$name → $event.kind', (fault) => {

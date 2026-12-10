@@ -64,6 +64,33 @@ describe('stepBms', () => {
     expect(outcome).toMatchObject({ events: [], transition: false });
   });
 
+  it('tegangan lebih pulih sendiri saat baterai melepas di bawah tegangan pulih', () => {
+    const open = { open: true, reason: 'over-voltage' as const, overCurrentS: 0 };
+    const { frame, state } = frameOf(
+      bmsCircuit({ overCurrentDischargeA: 100 }),
+      directLoadWires(),
+      {
+        state: { timeS: 5, bmsById: { bat1: open } },
+      },
+    );
+    expect(frame.point.batteries.bat1?.currentA).toBeLessThan(0);
+    const outcome = stepBms(frame, state, 1);
+    expect(outcome.state.bmsById.bat1).toEqual({ open: false, overCurrentS: 0 });
+    expect(outcome.events).toMatchObject([
+      { kind: 'bms-recover', timeS: 6, componentId: 'bat1', cause: 'over-voltage' },
+    ]);
+    expect(outcome).toMatchObject({ transition: true, instant: true });
+  });
+
+  it('tegangan kurang: baterai tidak melepas, kabel tetap tersambung', () => {
+    const open = { open: true, reason: 'under-voltage' as const, overCurrentS: 0 };
+    const { frame } = frameOf(bmsCircuit({ overCurrentDischargeA: 100 }), directLoadWires(), {
+      state: { bmsById: { bat1: open } },
+    });
+    expect(frame.point.batteries.bat1?.currentA ?? 0).toBeCloseTo(0, 6);
+    expect(frame.point.loads.load1?.powerW ?? 0).toBeCloseTo(0, 6);
+  });
+
   it('yang sudah putus tidak memberi kejadian lagi', () => {
     const open = { open: true, reason: 'over-current' as const, overCurrentS: 0 };
     const { frame, state } = frameOf(bmsCircuit(), directLoadWires(), {

@@ -17,6 +17,7 @@ import {
   place,
   wire,
 } from '../circuit/validate-fixtures';
+import { BATTERY_LFP_24V_100AH } from '../components/test-fixtures';
 import {
   AC_COMPONENTS,
   AC_SIDE_WIRES,
@@ -42,6 +43,14 @@ interface FaultCase {
   wires: Wire[];
   extra?: Partial<ValidationInput>;
 }
+
+/** LiFePO4 24 V yang wajib BMS eksternal (seperti LFP-Smart 25,6 V), langsung ke lampu 24 V. */
+const LFP_NEEDING_BMS: PlacedComponent = (() => {
+  const battery = place('bat1', 'battery', BATTERY_LFP_24V_100AH);
+  const protection = { internalBms: false, externalBmsRequired: true };
+  return { ...battery, item: { ...battery.item, protection } as PlacedComponent['item'] };
+})();
+const LAMP_24V = place('load1', 'load-dc', { ratedVoltageV: 24, resistanceAtMaxOhm: 2.88 });
 
 function connect(wires: readonly Wire[], closedSwitchIds: readonly string[]): WiringEvent[] {
   return wires.map((source) => ({ action: 'connect', wire: source, closedSwitchIds }));
@@ -192,6 +201,15 @@ const CASES: FaultCase[] = [
     count: 1,
     components: AC_COMPONENTS,
     wires: withoutWires(AC_WIRES, 'pe1'),
+  },
+  {
+    name: 'baterai lithium wajib BMS langsung ke beban',
+    code: 'bms-missing',
+    severity: 'warning',
+    componentIds: ['bat1'],
+    count: 1,
+    components: [LFP_NEEDING_BMS, LAMP_24V],
+    wires: [wire('bat1.pos', 'load1.a'), wire('bat1.neg', 'load1.b')],
   },
   {
     name: 'kabel PV dipasang saat MCB PV ON',

@@ -72,6 +72,33 @@ export const status = {
     damaged: 'Komponen rusak',
     unsupported: 'Belum disimulasikan',
   },
+  // Tanda dan tooltip BMS menurut sebab pemutusan (MODEL_FISIKA.md §4.5).
+  bmsCauses: {
+    'under-voltage': {
+      label: 'BMS V↓',
+      reason: 'tegangan rendah',
+      hint: 'BMS memutus: tegangan baterai terlalu rendah. Baterai hanya bisa diisi dan tersambung lagi sendiri setelah terisi.',
+    },
+    'over-voltage': {
+      label: 'BMS V↑',
+      reason: 'tegangan tinggi',
+      hint: 'BMS memutus: tegangan baterai terlalu tinggi. Baterai tidak bisa diisi dan tersambung lagi sendiri setelah tegangan turun.',
+    },
+    'over-current': {
+      label: 'BMS A↑',
+      reason: 'arus lebih',
+      hint: 'BMS memutus: arus lepas terlalu besar. Kurangi beban, lalu reset BMS.',
+    },
+    'short-circuit': {
+      label: 'BMS HS',
+      reason: 'hubung singkat',
+      hint: 'BMS memutus: hubung singkat. Perbaiki rangkaian, lalu reset BMS.',
+    },
+  },
+  bmsToast: {
+    cutoff: (name: string, reason: string) => `${name}: BMS memutus (${reason})`,
+    recover: (name: string) => `${name}: BMS tersambung lagi`,
+  },
   repair: {
     blown: (name: string) => `Ganti ${name}`,
     cutoff: (name: string) => `Reset BMS ${name}`,
