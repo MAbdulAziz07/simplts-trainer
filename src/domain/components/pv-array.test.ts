@@ -66,6 +66,24 @@ describe('pvStringCurrentA', () => {
     expectNear(pvStringCurrentA([hot240, hot240], 60), 4.87);
   });
 
+  it('modul seragam: rumus langsung = kebalikan tegangan string di sepanjang kurva', () => {
+    const modules = [hot240, { ...hot240 }, hot240];
+    for (let share = 0.05; share < 1; share += 0.05) {
+      const currentA = share * hot240.iscA;
+      const voltageV = pvStringVoltageV(modules, currentA);
+      expect(pvStringCurrentA(modules, voltageV)).toBeCloseTo(currentA, 9);
+    }
+  });
+
+  it('modul berbeda (sebagian teduh) tetap memakai pencarian pada kurva gabungan', () => {
+    const modules = [stc310, shaded310];
+    for (const share of [0.2, 0.6, 0.95]) {
+      const currentA = share * shaded310.iscA;
+      const voltageV = pvStringVoltageV(modules, currentA);
+      expect(pvStringCurrentA(modules, voltageV)).toBeCloseTo(currentA, 6);
+    }
+  });
+
   it('terminal terbuka 0 A; hubung singkat = Isc terbesar', () => {
     expect(pvStringCurrentA([hot240, hot240], 80)).toBe(0);
     expect(pvStringCurrentA([stc310, shaded310], -5)).toBeCloseTo(stc310.iscA, 10);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { place, wire } from '../circuit/validate-fixtures';
-import { activeCircuit, createSimState, hasPendingTimers, toSolverState } from './sim-state';
+import { activeCircuit, createSimState, pendingTimerDtS, toSolverState } from './sim-state';
 import { BREAKER_COMPONENTS, BREAKER_WIRES, fuse } from './step-fixtures';
 
 describe('createSimState', () => {
@@ -117,19 +117,32 @@ describe('toSolverState', () => {
   });
 });
 
-describe('hasPendingTimers', () => {
+describe('pendingTimerDtS', () => {
   const base = createSimState([]);
+  const dtSOf = (state: typeof base) => pendingTimerDtS(state, () => 10);
 
   it('keadaan awal: tidak ada', () => {
-    expect(hasPendingTimers(base)).toBe(false);
+    expect(dtSOf(base)).toBe(Infinity);
   });
 
-  it('tunda LVD, arus lebih BMS, atau kabel terlalu panas yang sedang berjalan', () => {
-    const lvd = { ...base, inverterById: { inv1: { on: true, lowVoltageS: 3 } } };
-    const bms = { ...base, bmsById: { bat1: { open: false, overCurrentS: 2 } } };
-    expect(hasPendingTimers(lvd)).toBe(true);
-    expect(hasPendingTimers(bms)).toBe(true);
-    expect(hasPendingTimers({ ...base, overheatSByWireId: { w1: 5 } })).toBe(true);
+  const inverters = (...lowVoltageS: number[]) => ({
+    ...base,
+    inverterById: Object.fromEntries(
+      lowVoltageS.map((valueS, i) => [`inv${i}`, { on: true, lowVoltageS: valueS }]),
+    ),
+  });
+
+  it('tunda LVD: sisa tunda terpendek, minimum langkah dasar', () => {
+    expect(dtSOf(inverters(3))).toBe(7);
+    expect(dtSOf(inverters(3, 6))).toBe(4);
+    expect(dtSOf(inverters(9.8))).toBe(1);
+    expect(pendingTimerDtS(inverters(3), () => undefined)).toBe(1);
+  });
+
+  it('arus lebih BMS atau kabel terlalu panas: langkah dasar, juga bila LVD ikut berjalan', () => {
+    const bmsById = { bat1: { open: false, overCurrentS: 2 } };
+    expect(dtSOf({ ...inverters(3), bmsById })).toBe(1);
+    expect(dtSOf({ ...inverters(3), overheatSByWireId: { w1: 5 } })).toBe(1);
   });
 
   it('yang sudah mati atau putus tidak dihitung', () => {
@@ -139,6 +152,6 @@ describe('hasPendingTimers', () => {
       bmsById: { bat1: { open: true, overCurrentS: 0 } },
       overheatSByWireId: { w1: 0 },
     };
-    expect(hasPendingTimers(state)).toBe(false);
+    expect(dtSOf(state)).toBe(Infinity);
   });
 });

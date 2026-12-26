@@ -96,9 +96,13 @@ export function mpptMaxPowerPoint(
   const powerAt = (voltageV: number) => voltageV * currentAt(voltageV);
   const stepV = (highV - lowV) / SCAN_POINTS;
   let bestV = lowV;
+  let bestW = powerAt(lowV);
   for (let i = 1; i <= SCAN_POINTS; i += 1) {
     const voltageV = lowV + i * stepV;
-    if (powerAt(voltageV) > powerAt(bestV)) bestV = voltageV;
+    const powerW = powerAt(voltageV);
+    if (powerW <= bestW) continue;
+    bestV = voltageV;
+    bestW = powerW;
   }
   let left = Math.max(bestV - stepV, lowV);
   let right = Math.min(bestV + stepV, highV);
@@ -108,7 +112,7 @@ export function mpptMaxPowerPoint(
     else right -= third;
   }
   const refinedV = (left + right) / 2;
-  let voltageV = powerAt(refinedV) >= powerAt(bestV) ? refinedV : bestV;
+  let voltageV = powerAt(refinedV) >= bestW ? refinedV : bestV;
   if (currentAt(voltageV) > scc.inputCurrentMaxA) {
     const limitV = bisectDecreasing(currentAt, scc.inputCurrentMaxA, voltageV, highV);
     voltageV = Math.min(limitV, highV);

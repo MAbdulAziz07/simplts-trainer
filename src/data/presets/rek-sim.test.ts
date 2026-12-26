@@ -205,6 +205,29 @@ describe('paket Rekomendasi: baterai hampir habis pada malam hari', () => {
     expect(morning.snapshot.components.bms?.condition).toBe('ok');
   }, 30_000);
 
+  it('BMS putus dan inverter gagal menyala berulang: sub-langkah sedikit, jeda kejadian tetap', () => {
+    // SoC 7%: PV menaikkan tegangan ke atas Vlvr inverter, tetapi baterai dilarang melepas.
+    const state = createSimState(components, {
+      socPctByBatteryId: { bat: 7 },
+      closedSwitchIds: ALL_ON,
+      bmsById: { bms: { open: true, reason: 'under-voltage', overCurrentS: 0 } },
+      inverterById: { inv: { on: false, lowVoltageS: 0, offReason: 'lvd' } },
+    });
+    const unloadedDc = wires.filter(({ id }) => !['w17', 'w18'].includes(id));
+    const input = { components, wires: unloadedDc, cables, environment: NOON, state };
+    // Satu hitungan aplikasi pada 3600×: 180 s simulasi harus selesai jauh di bawah batas 80.
+    const result = stepSimulation({ ...input, dtS: 0.05, speed: 3600, maxSubsteps: 60 });
+    expect(result.simulatedS).toBeCloseTo(180, 6);
+    const lvdTimesS = (events: { kind: string; timeS: number }[]) =>
+      events.filter(({ kind }) => kind === 'inverter-lvd').map(({ timeS }) => timeS);
+    const fast = lvdTimesS(result.snapshot.events);
+    expect(fast.length).toBeGreaterThan(10);
+    // Acuan: langkah 1 s; inverter mati pada saat yang sama.
+    const slow = lvdTimesS(runFrom(state, 60, NOON, { components, wires: unloadedDc }, 1).events);
+    expect(slow.length).toBeGreaterThan(3);
+    slow.forEach((timeS, i) => expect(fast[i]).toBeCloseTo(timeS, 6));
+  });
+
   it('tanpa BMS: LVD mematikan inverter, beban DC menguras sampai 0%, lalu padam', () => {
     const noBms = {
       components: components.filter(({ id }) => id !== 'bms'),
