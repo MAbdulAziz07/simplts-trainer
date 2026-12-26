@@ -18,6 +18,7 @@ import type {
   SimState,
   StepOutcome,
 } from './step-types';
+import { BASE_DT_S } from './time-step';
 import type { OperatingPoint } from './types';
 
 const SECONDS_PER_HOUR = 3600;
@@ -146,8 +147,16 @@ function advanceInverters(frame: SimFrame, state: SimState, dtS: number) {
     // Daya tidak tersedia = tegangan masukan runtuh.
     const dcVoltageV = reading.status === 'collapsed' ? 0 : reading.dcVoltageV;
     const next = inverterStepDcState(item.electrical, previous, dcVoltageV, dtS);
-    // Mulai atau berhentinya penghitung tunda LVD juga dihitung per langkah dasar.
-    transition ||= next.on !== previous.on || next.lowVoltageS > 0 !== previous.lowVoltageS > 0;
+    // Mulai atau berhentinya penghitung tunda LVD juga dihitung per langkah dasar. Langkah yang
+    // berakhir tepat saat tunda habis (`pendingTimerDtS`) sudah tepat, jadi tidak perlu diulang.
+    const isTimerExpiry =
+      !next.on &&
+      previous.lowVoltageS > 0 &&
+      dcVoltageV < item.electrical.dcVoltageLvdV &&
+      previous.lowVoltageS + dtS < item.electrical.lvdDelayS + BASE_DT_S;
+    transition ||=
+      !isTimerExpiry &&
+      (next.on !== previous.on || next.lowVoltageS > 0 !== previous.lowVoltageS > 0);
     if (next.on) {
       inverterById[id] = next;
       continue;

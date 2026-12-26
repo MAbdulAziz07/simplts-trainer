@@ -10,7 +10,7 @@ import { overloadLoads, stepOverloads } from './overload-events';
 import type { OverloadLoad } from './overload-events';
 import { stepSwitches, switchLoads } from './protection-events';
 import type { SwitchLoad } from './protection-events';
-import { hasPendingTimers } from './sim-state';
+import { pendingTimerDtS } from './sim-state';
 import { buildSnapshot } from './snapshot';
 import type {
   SimEvent,
@@ -80,7 +80,12 @@ export function stepSimulation(input: StepInput): StepResult {
     const overloads = overloadLoads(frame);
     // Alat yang tidak sedang beban lebih tidak memendekkan langkah.
     const tripping = overloads.filter((load) => Number.isFinite(load.tripTimeS));
-    let dtS = chooseDtS([...loads, ...tripping], hasPendingTimers(state), targetS - simulatedS);
+    const { itemOf } = frame.solved;
+    const timerDtS = pendingTimerDtS(
+      state,
+      (id) => itemOf(id, 'inverter-offgrid')?.electrical.lvdDelayS,
+    );
+    let dtS = chooseDtS([...loads, ...tripping], timerDtS, targetS - simulatedS);
     let outcome = advanceSubstep(frame, loads, state, dtS, overloads);
     for (;;) {
       const floorS = outcome.instant ? MCB_MAGNETIC_TRIP_TIME_S : BASE_DT_S;

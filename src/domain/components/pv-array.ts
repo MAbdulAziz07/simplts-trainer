@@ -1,7 +1,7 @@
 // Susunan modul PV: string seri, string paralel, bayangan per modul, titik daya maksimum
 // (docs/MODEL_FISIKA.md §1.5–1.6). Kurva tiap modul berasal dari pv.ts.
 import { bisectDecreasing } from './numeric';
-import { pvVoltageV, type PvCurve } from './pv';
+import { pvCurrentA, pvVoltageV, type PvCurve } from './pv';
 
 /** Iradiasi sisa pada bagian teduh `d` (§1.6), asumsi trainer. [PERLU VERIFIKASI] */
 export const PV_SHADE_DIFFUSE_FRACTION = 0.15;
@@ -52,12 +52,22 @@ export function pvStringVoltageV(
   );
 }
 
-/** Arus string pada tegangan terminal string (pencarian bagi-dua; tanpa arus balik). */
+const isSameCurve = (a: PvCurve, b: PvCurve): boolean =>
+  a === b || (a.iscA === b.iscA && a.vocV === b.vocV && a.c1 === b.c1 && a.c2 === b.c2);
+
+/**
+ * Arus string pada tegangan terminal string (tanpa arus balik). Modul seragam dihitung langsung
+ * dari kurva eksplisit; modul berbeda (mis. sebagian teduh) memakai pencarian bagi-dua.
+ */
 export function pvStringCurrentA(modules: readonly PvCurve[], voltageV: number): number {
   const maxIscA = modules.reduce((max, curve) => Math.max(max, curve.iscA), 0);
   if (maxIscA <= 0) return 0;
   if (voltageV >= pvStringVoltageV(modules, 0)) return 0;
   if (voltageV <= pvStringVoltageV(modules, maxIscA)) return maxIscA;
+  const [first] = modules;
+  if (first && modules.every((curve) => isSameCurve(curve, first))) {
+    return pvCurrentA(first, voltageV / modules.length);
+  }
   return bisectDecreasing((currentA) => pvStringVoltageV(modules, currentA), voltageV, 0, maxIscA);
 }
 

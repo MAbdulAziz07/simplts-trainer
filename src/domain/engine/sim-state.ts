@@ -4,6 +4,7 @@ import { SWITCH_CATEGORIES } from '../circuit/bridges';
 import { bmsBlock } from '../components/bms';
 import type { PlacedComponent, Wire } from '../circuit/types';
 import type { SimControls, SimState } from './step-types';
+import { BASE_DT_S } from './time-step';
 import type { SccState, SolverState } from './types';
 
 const DEFAULT_SOC_PCT = 100;
@@ -113,11 +114,23 @@ export function toSolverState(state: SimState, controls: SimControls = {}): Solv
   };
 }
 
-/** `true` bila ada penghitung tunda yang sedang berjalan (LVD, arus lebih BMS, kabel terlalu panas). */
-export function hasPendingTimers(state: SimState): boolean {
-  return (
-    Object.values(state.inverterById).some((inverter) => inverter.on && inverter.lowVoltageS > 0) ||
+/**
+ * Sub-langkah terpanjang selama ada penghitung tunda yang berjalan; `Infinity` bila tidak ada.
+ * Arus lebih BMS dan kabel terlalu panas: langkah dasar. Tunda LVD inverter (`lvdDelaySOf`): sampai
+ * tepat tundanya habis, supaya inverter yang berulang kali gagal menyala tidak dihitung per detik.
+ */
+export function pendingTimerDtS(
+  state: SimState,
+  lvdDelaySOf: (inverterId: string) => number | undefined,
+): number {
+  const hasBaseTimer =
     Object.values(state.bmsById).some((bms) => !bms.open && bms.overCurrentS > 0) ||
-    Object.values(state.overheatSByWireId).some((overheatS) => overheatS > 0)
-  );
+    Object.values(state.overheatSByWireId).some((overheatS) => overheatS > 0);
+  if (hasBaseTimer) return BASE_DT_S;
+  let dtS = Number.POSITIVE_INFINITY;
+  for (const [id, { on, lowVoltageS }] of Object.entries(state.inverterById)) {
+    if (!on || lowVoltageS <= 0) continue;
+    dtS = Math.min(dtS, Math.max((lvdDelaySOf(id) ?? 0) - lowVoltageS, BASE_DT_S));
+  }
+  return dtS;
 }
