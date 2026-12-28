@@ -1,0 +1,18 @@
+# Daftar kerja praktikum BMS
+
+Nomor bagian mengacu ke [rencana praktikum](plan.md). Tiap baris dapat dikerjakan sebagai perubahan tersendiri.
+
+| Selesai | Pekerjaan | Sesudah | Lokasi utama | Bukti selesai |
+| --- | --- | --- | --- | --- |
+| [ ] | 1a. Tetapkan bacaan acuan rangkaian 31 kabel | Awal | `src/data/presets/rek-sim.test.ts`, `src/domain/engine/device-events.test.ts` | Vitest mereproduksi beban sehat dan pemutusan tegangan rendah pada malam hari, termasuk arus dan tegangan pemicu. |
+| [ ] | 1b. Pertahankan terminal saat BMS membuka jalur daya | 1a | `domain/circuit/bridges.ts`, `domain/engine/sim-state.ts`, `domain/engine/potentials.ts` dan uji terkait di `src/` | Setelah trip, multimeter di BAT masih membaca baterai. Arus cabang BMS nol. Uji sumber independen di SIS dan kabel pintas memastikan keduanya mengikuti topologi. |
+| [ ] | 1c. Simpan bukti terakhir per perangkat | 1a–b | `src/domain/engine/device-events.ts`, `step-types.ts`, `snapshot.ts` dan uji terkait | Nilai sebelum putus, batas, sebab dan waktu bertahan saat bacaan langsung berubah. Reset praktikum membersihkan rekaman. |
+| [ ] | 2a. Bangun model seri sehat dan satu gangguan terkontrol | 1a | `src/domain/components/battery.ts`, `src/domain/scenario/faults.ts`, model sel dan uji baru | Uji sel seimbang mereproduksi kurva paket acuan dalam toleransi terdokumentasi. Satu sel beresistansi tinggi mengalami penurunan tegangan terbesar pada arus seri yang sama. |
+| [ ] | 2b. Hubungkan model sel ke solver dan profil opsional | 2a | `src/domain/engine/prepare-dc.ts`, `advance-state.ts`, tipe dan skema katalog penyimpanan | Solver, SoC, dan sensor membaca keadaan yang sama. Uji jumlah tegangan sel, arus nol, pengisian, pelepasan, dan pembukaan proyek lama. Uji VRLA dan BMS internal tetap lolos. |
+| [ ] | 2c. Picu proteksi dari sel yang terukur | 1c, 2b | `src/domain/components/bms.ts`, `bms-external.ts`, `src/domain/engine/device-events.ts` dan uji | Sel minimum memicu batas bawah, sel maksimum memicu batas atas. Paket seimbang di rentang normal terus bekerja. Lepas SEL menghilangkan telemetri. |
+| [ ] | 3. Tampilkan sel dan rekaman pada inspektor | 2c | `src/features/inspector/`, `src/i18n/`, `e2e/feedback.spec.ts` | Pada Playwright, peserta dapat membandingkan nilai sebelum dan sesudah putus, membuka penjelasan, dan membedakan status melalui label tanpa mengandalkan warna. |
+| [ ] | 4a. Tulis latihan prediksi dan ukur | 3 | `src/data/scenarios/`, `src/domain/scenario/rules.ts`, `e2e/scenario-flows.spec.ts` | Skenario terpandu memuat rangkaian siap ukur. Penyelesaian membutuhkan pengukuran pada terminal yang benar dan pembuktian pemulihan. |
+| [ ] | 4b. Tambahkan diagnosis dua penyebab | 4a | `src/domain/scenario/scoring.ts`, `src/store/scenario-tracking.ts`, `src/data/scenarios/`, `e2e/scenario-flows.spec.ts` | Lampu yang sama padam pada kedua kasus. Pengukuran membedakan sel lemah dari fuse putus. Tebakan atau reset saja tidak memperoleh nilai penuh. |
+| [ ] | 5. Susun latihan lanjutan per profil | 4b | Katalog BMS, model proteksi, solver DC, dan skenario latihan | Uji beban sesaat vs menetap lebih dahulu. Untuk profil suhu berikutnya, uji blokir isi, izin lepas, dan pemulihan hanya setelah parameter profil terverifikasi. |
+
+**Titik pemeriksaan.** Sesudah 1c, periksa bacaan fisik dengan probe. Sesudah 2c, uji urutan kejadian pada kecepatan normal dan dipercepat. Sesudah 4b, jalankan `npm run check` dan `npm run test:e2e`, lalu coba kedua kasus dengan guru SMK. Kriteria kelas ialah peserta dapat menunjuk lokasi gangguan dan menyebutkan dua hasil pengukuran yang mendukung alasannya.

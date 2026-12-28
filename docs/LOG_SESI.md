@@ -2,6 +2,19 @@
 
 Entri terbaru di atas.
 
+## 2026-12-10 — Lima gambar mentah komponen proteksi dan BMS
+
+- Ditambahkan di `assets-src/`: `fuse-battery.png`, `fuse-pv.png`, `spd-pv.png`, `ground-rod.png`, dan `bms-external.png`. Ilustrasi produk tampak depan dengan latar transparan; bentuk dan posisi terminal mengikuti katalog komponen yang sudah ada.
+- Gambar masih berupa aset mentah; belum diproses menjadi WebP atau dihubungkan ke tampilan aplikasi sesuai cakupan permintaan.
+- Pemeriksaan: kelima PNG berhasil dibuka dan memiliki kanal alfa. `npm run check` dijalankan, tetapi berhenti pada lint karena `.claude/worktrees` menyebabkan dua kandidat akar TypeScript (690 galat parsing), kendala yang sudah tercatat pada sesi sebelumnya.
+
+## 2026-12-10 — Posisi tuas MCB mengikuti ON/OFF
+
+- Permintaan: gambar MCB DC dan AC menampilkan posisi tuas berbeda saat ON dan OFF; rencana perubahan lebih dari tiga file disetujui.
+- Dibuat `src/assets/components/mcb-dc-2p-on.webp` dan `mcb-ac-1p-on.webp` dari gambar yang ada dengan tuas terangkat. Gambar lama dipakai untuk OFF.
+- Diubah `src/features/workbench/nodes/ComponentNode.tsx` dan `status/NodePicture.tsx`: status `closed` memilih gambar ON; saat OFF atau trip, gambar kembali ke posisi tuas bawah.
+- Pemeriksaan: build produksi lolos; 103 berkas/1336 unit test lolos setelah `TEMP` dan `TMP` diarahkan ke `node_modules/.vite`; ESLint dan Prettier untuk file yang diubah lolos. `npm run check` awal berhenti di lint karena `.claude/worktrees` terbaca sebagai akar TypeScript kedua (690 galat parsing, di luar perubahan ini).
+
 ## 2026-12-10 — BMS: blokir satu arah, pulih sendiri, temuan "tanpa BMS", tampilan per sebab
 
 - Permintaan: memperbaiki tiga selisih BMS dengan kondisi nyata (putus dua arah, tidak pulih sendiri, tidak ada teguran bila baterai wajib BMS dipakai tanpa BMS) dan menampilkan hasilnya. Rencana 5 poin + butir tampilan disetujui.
@@ -11,6 +24,16 @@ Entri terbaru di atas.
 - Di aplikasi (skrip Playwright sementara, 1366×768, rangkaian 31 kabel, baterai diubah 10 Ah agar cepat, 60×): tanda "BMS V↓" kuning dengan tooltip, toast "BMS memutus (tegangan rendah)", SCC tetap mengisi ± 11 A; setelah MCB inverter OFF muncul toast "BMS tersambung lagi" dan tanda kembali OK; tanpa galat konsol.
 - Pemeriksaan: npm run check lolos (lint, test, build).
 - Catatan: dengan baterai sangat kecil (2 Ah) pada 60×, BMS bisa putus–pulih–putus dalam beberapa detik nyata karena satu langkah menempuh 60 s; pada 100 Ah siklusnya puluhan menit simulasi. BMS eksternal membaca tegangan bus, bukan tegangan tiap sel; saat putus karena tegangan kurang dan bus runtuh, terminal baterai ikut terbaca 0 V. Suhu dan *balancing* belum dimodelkan.
+
+## 2026-12-03 — Audit tampilan ponsel dan rencana tata letak
+
+- Mengukur situs publik di Chromium pada 360 × 800, 390 × 844, 844 × 390, dan 1366 × 768. Di ponsel 390 px, ketuk Panel 100 Wp menambah satu komponen dan melipat baki memperlebar meja dari 174 menjadi 326 px.
+- Menyusun [rencana tampilan ponsel](RENCANA_TAMPILAN_MOBILE.md) dengan lima tahap, pembanding desktop, dan uji penerimaan untuk merangkai, mengukur, simulasi, serta pemulihan gangguan.
+
+## 2026-12-03 — Rencana praktikum diagnosis BMS
+
+- Menyusun `tasks/plan.md` dan `tasks/todo.md` berdasarkan BMS eksternal, model baterai, alat ukur, dan skenario yang sudah ada.
+- Praktikum pertama memakai rangkaian Rekomendasi 8S untuk membedakan pemutusan akibat sel lemah dari fuse baterai putus. Rencana mencakup bukti sebelum dan sesudah trip, pemulihan, serta uji penerimaan di kelas.
 
 ## 2026-12-01 — Baterai 0% tidak lagi memasok beban; BMS eksternal memutus
 
@@ -35,6 +58,15 @@ Entri terbaru di atas.
 - Penyebab: Pemula memakai SCC PWM (sudah dimodelkan), Rekomendasi memakai SCC MPPT. Di commit `master` sebelumnya `scc-mppt` masih ada di `UNSUPPORTED` (src/domain/circuit/subsystems.ts), sehingga build GitHub Pages menandai SCC N/A. Model MPPT dari sesi 2026-11-26 sudah ada di folder kerja tetapi belum di-commit.
 - Tindakan: npm run check (jalankan pertama 1 test lambat melewati batas waktu, diulang 1305/1305 lulus; lint dan build lolos), lalu commit model SCC MPPT beserta ujinya. Tidak di-push.
 - Tindak lanjut: push agar GitHub Pages terbit ulang; perbarui Langkah 20 dan gambar R21 panduan Rekomendasi; `inverter-hybrid`/`inverter-gridtie` masih `UNSUPPORTED` (paket Terbaik).
+
+## 2026-11-26 — Panduan pengabelan PLTS hibrida Terbaik untuk pengguna umum
+
+- Permintaan: panduan pengabelan langkah demi langkah berdasarkan preset Terbaik, dengan tangkapan layar tiap langkah dan penjelasan fungsi komponen, untuk pengguna umum. Rencana 5 poin disetujui (panduan sampai periksa + MCB ON, karena inverter hibrida belum disimulasikan).
+- Dibuat (semua di docs/panduan/): panduan-pengabelan-terbaik.md, panduan-pengabelan-terbaik.docx (26 halaman A4), gambar/ (22 tangkapan layar langkah B01–B22 dan 14 potongan komponen KB-*). Diubah: docs/LOG_SESI.md. Kode aplikasi tidak diubah.
+- Isi: gambaran sistem hibrida 48 V dan perbandingan tiga paket, tabel fungsi 14 jenis komponen, 20 langkah dengan tabel "dari → ke" dan penanda angka/huruf merah, ringkasan 44 kabel, kesalahan umum, cara melepas rangkaian, dan daftar istilah.
+- Rangkaian: 2 string × 8 panel seri → fuse PV 15 A → PV1/PV2 inverter; SPD paralel di ujung string 1 (panel 1 + / panel 8 −; paket hanya punya satu SPD) [PERLU VERIFIKASI]; baterai + → fuse 125 A → BAT+, baterai − → BAT−, CAN → DATA; PLN → kWh meter (IN di sisi PLN) → MCB 32 A → GRID; BEBAN → MCB 32 A → panel beban IN → C1 → beban AC (diatur 2.000 W agar di bawah MCB sirkuit 10 A); PE inverter, SPD, panel beban → busbar PE → elektroda; PE PLN tidak disambung. Penampang: kabel baterai 25 mm² (> fuse 125 A), 10 kabel AC utama 6 mm² NYY (> MCB 32 A) [PERLU VERIFIKASI]; sisanya bawaan.
+- Cara: skrip Playwright sementara (di luar repo) terhadap server pengembangan pada 1366×768 (skala 1,5×), tingkat Pemula; meja diperbesar per langkah lewat roda tetikus dan geser latar. Bacaan: baterai ± 53,3 V, Voc string ± 231 V. Rangkaian akhir 44 kabel, temuan 0 (juga diuji dengan validateCircuit lewat uji sementara yang sudah dihapus). .docx dibuat dengan pustaka docx (folder sementara, bukan dependensi proyek) dan diperiksa lewat ekspor PDF Word.
+- Batasan: `inverter-hybrid` masih `UNSUPPORTED` di engine (inverter N/A, simulasi tidak mengalirkan daya); pemeriksaan KHA belum menghitung arus inverter hibrida, sehingga kabel 4 mm² di baterai tidak memunculkan temuan. Panduan dan gambarnya perlu diperbarui setelah model inverter hibrida tersedia.
 
 ## 2026-11-26 — Model SCC MPPT di engine
 
