@@ -1,5 +1,7 @@
 import type { CatalogItem } from '@/domain';
 import type { RotationDeg } from '@/data';
+import mcbAcOnUrl from '@/assets/components/mcb-ac-1p-on.webp?url';
+import mcbDcOnUrl from '@/assets/components/mcb-dc-2p-on.webp?url';
 import { useSimStore } from '@/store';
 import { ComponentPicture, pictureEffect, type PictureEffect, type SizePx } from '@/ui';
 import { LOAD_LEVELS, loadLevelOf } from './indicators';
@@ -71,15 +73,23 @@ interface NodePictureProps {
   item: CatalogItem;
   size: SizePx;
   rotationDeg: RotationDeg;
+  closed: boolean;
 }
 
 /**
  * Gambar komponen (ikut berputar) beserta efeknya: pendar, putaran, dan saat rusak gambar
  * menghitam dengan garis retak (docs/UX.md §2.4).
  */
-export function NodePicture({ id, item, size, rotationDeg }: NodePictureProps) {
+export function NodePicture({ id, item, size, rotationDeg, closed }: NodePictureProps) {
   const isDamaged = useSimStore((state) => state.snapshot.components[id]?.condition === 'damaged');
   const effect = pictureEffect(item.image);
+  const mcbOnUrl = closed
+    ? item.category === 'mcb-dc'
+      ? mcbDcOnUrl
+      : item.category === 'mcb-ac'
+        ? mcbAcOnUrl
+        : undefined
+    : undefined;
   return (
     <div
       className="node-picture absolute top-1/2 left-1/2"
@@ -90,7 +100,11 @@ export function NodePicture({ id, item, size, rotationDeg }: NodePictureProps) {
         transform: `translate(-50%, -50%) rotate(${rotationDeg}deg)`,
       }}
     >
-      <ComponentPicture item={item} />
+      {mcbOnUrl ? (
+        <img src={mcbOnUrl} alt="" draggable={false} className="size-full select-none" />
+      ) : (
+        <ComponentPicture item={item} />
+      )}
       {effect && !isDamaged && <LoadEffect id={id} item={item} effect={effect} />}
       {isDamaged && (
         <svg className="crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>

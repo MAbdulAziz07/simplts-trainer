@@ -63,7 +63,7 @@ export const ComponentNode = memo(function ComponentNode({
         )}
         {item.name}
       </span>
-      <NodePicture id={id} item={item} size={size} rotationDeg={rotationDeg} />
+      <NodePicture id={id} item={item} size={size} rotationDeg={rotationDeg} closed={data.closed} />
       <NodeStatus id={id} item={item} />
       <SwitchToggle
         componentId={id}
