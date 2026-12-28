@@ -2,6 +2,15 @@
 
 Entri terbaru di atas.
 
+## 2026-12-29 — Gambar proteksi, BMS, dan elektroda dipasang
+
+- Permintaan: memakai lima gambar baru di `assets-src/` sebagai gambar komponen. Rencana 5 poin disetujui; gambar MCB ON/OFF di master tidak disentuh.
+- Dibuat: `fuse-pv-15a`, `fuse-battery`, `spd-pv-600v`, `bms-ext-24v`, dan `ground-rod` (.webp) di src/assets/components/, dari lima PNG mentah yang ikut disalin ke `assets-src/`. Gambar lama tidak diolah ulang.
+- Diubah: scripts/process-assets.py (lima sumber baru), src/assets/components/manifest.json, dan posisi terminal di src/data/catalog/bms.json, protection-other.json, distribution.json. Fuse baterai 100A dan 125A memakai satu gambar `fuse-battery.webp`.
+- Di aplikasi (skrip Playwright sementara, 1366×768): preset Rekomendasi dan Terbaik menampilkan kelima gambar, terminal tepat di sekrup, baut, klem, dan soketnya; tanpa galat konsol.
+- Pemeriksaan: lint, format, build, dan test (bagian `npm run check`, dijalankan terpisah) lolos, 1341/1341. Jalankan test pertama gagal 1 (simStore, batas 5 s) saat mesin sibuk, lalu lolos saat seluruh test diulang. Playwright 60/60 dan uji performa 1/1 lolos (58 fps).
+- Catatan: busbar, panel beban, dan jaringan PLN masih memakai kotak pengganti karena gambarnya belum ada.
+
 ## 2026-12-26 — Simulasi berat setelah BMS memutus
 
 - Permintaan: aplikasi menjadi sangat lambat setelah BMS memutus karena *deep discharge*. Rencana 5 poin disetujui; perilaku inverter hidup-mati dipertahankan.
