@@ -7,9 +7,25 @@
     "heightPx": 457,
     "widthPx": 512
   },
+  "bms-ext-24v": {
+    "heightPx": 310,
+    "widthPx": 512
+  },
   "combiner-pv-2s": {
     "heightPx": 505,
     "widthPx": 512
+  },
+  "fuse-battery": {
+    "heightPx": 512,
+    "widthPx": 171
+  },
+  "fuse-pv-15a": {
+    "heightPx": 512,
+    "widthPx": 215
+  },
+  "ground-rod": {
+    "heightPx": 512,
+    "widthPx": 59
   },
   "instrument-clamp-meter": {
     "heightPx": 512,
@@ -78,5 +94,9 @@
   "scc-pwm": {
     "heightPx": 509,
     "widthPx": 512
+  },
+  "spd-pv-600v": {
+    "heightPx": 512,
+    "widthPx": 318
   }
 }

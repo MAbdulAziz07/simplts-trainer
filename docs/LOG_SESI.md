@@ -2,6 +2,24 @@
 
 Entri terbaru di atas.
 
+## 2026-12-29 — Gambar proteksi, BMS, dan elektroda dipasang
+
+- Permintaan: memakai lima gambar baru di `assets-src/` sebagai gambar komponen. Rencana 5 poin disetujui; gambar MCB ON/OFF di master tidak disentuh.
+- Dibuat: `fuse-pv-15a`, `fuse-battery`, `spd-pv-600v`, `bms-ext-24v`, dan `ground-rod` (.webp) di src/assets/components/, dari lima PNG mentah yang ikut disalin ke `assets-src/`. Gambar lama tidak diolah ulang.
+- Diubah: scripts/process-assets.py (lima sumber baru), src/assets/components/manifest.json, dan posisi terminal di src/data/catalog/bms.json, protection-other.json, distribution.json. Fuse baterai 100A dan 125A memakai satu gambar `fuse-battery.webp`.
+- Di aplikasi (skrip Playwright sementara, 1366×768): preset Rekomendasi dan Terbaik menampilkan kelima gambar, terminal tepat di sekrup, baut, klem, dan soketnya; tanpa galat konsol.
+- Pemeriksaan: lint, format, build, dan test (bagian `npm run check`, dijalankan terpisah) lolos, 1341/1341. Jalankan test pertama gagal 1 (simStore, batas 5 s) saat mesin sibuk, lalu lolos saat seluruh test diulang. Playwright 60/60 dan uji performa 1/1 lolos (58 fps).
+- Catatan: busbar, panel beban, dan jaringan PLN masih memakai kotak pengganti karena gambarnya belum ada.
+
+## 2026-12-26 — Simulasi berat setelah BMS memutus
+
+- Permintaan: aplikasi menjadi sangat lambat setelah BMS memutus karena *deep discharge*. Rencana 5 poin disetujui; perilaku inverter hidup-mati dipertahankan.
+- Penyebab: (1) baterai dilarang melepas tetapi PV menaikkan tegangan bus, inverter menyala lagi, runtuh, lalu mati setelah tunda LVD 10 s, berulang; selama tunda langkah waktu hanya 1 s sehingga batas 80 sub-langkah per hitungan tercapai; (2) pencarian daya maksimum MPPT menghitung arus string dengan bagi-dua 60 iterasi di tiap titik (± 30 ms per langkah).
+- Diubah: src/domain/components/pv-array.ts (string seragam dihitung langsung dari kurva eksplisit; modul berbeda tetap bagi-dua), scc-mppt.ts (daya titik terbaik disimpan), src/domain/engine/sim-state.ts (`hasPendingTimers` → `pendingTimerDtS`), time-step.ts (`chooseDtS` menerima panjang langkah penghitung tunda), stepper.ts, advance-state.ts (langkah yang berakhir tepat saat tunda LVD habis tidak diulang). Test: pv-array, sim-state, time-step, src/data/presets/rek-sim.test.ts (180 s simulasi dalam ≤ 60 sub-langkah; saat inverter mati sama dengan acuan langkah 1 s). Dokumen: docs/MODEL_FISIKA.md §12 butir 4.
+- Di aplikasi (skrip Playwright sementara, 1366×768, rangkaian Rekomendasi tanpa lampu DC, 800 W/m², 3600×): fase inverter hidup-mati 2,1 → 29 fps dan 66 → 3.486 s simulasi per detik; mulai dari SoC 60% 4,3 → 43 fps; tanpa galat konsol.
+- Pemeriksaan: lint, build, dan test (bagian `npm run check`, dijalankan terpisah) lolos, 1341/1341. Jalankan test pertama gagal 1 karena test lambat (stepper) melewati batas 5 s saat mesin sibuk, lalu lolos saat diulang. Uji Playwright bawaan simulasi dan umpan balik: 10/10 lolos.
+- Catatan: jeda bingkai terpanjang pada 3600× masih ± 160 ms. Array dengan modul sebagian teduh masih memakai pencarian bagi-dua, jadi lebih lambat daripada array seragam.
+
 ## 2026-12-10 — Lima gambar mentah komponen proteksi dan BMS
 
 - Ditambahkan di `assets-src/`: `fuse-battery.png`, `fuse-pv.png`, `spd-pv.png`, `ground-rod.png`, dan `bms-external.png`. Ilustrasi produk tampak depan dengan latar transparan; bentuk dan posisi terminal mengikuti katalog komponen yang sudah ada.

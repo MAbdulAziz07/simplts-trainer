@@ -138,7 +138,7 @@
       "name": "Elektroda Pentanahan",
       "packages": ["min", "rek", "best"],
       "electrical": {"earthResistanceOhm": 5},
-      "terminals": [{"id": "pe", "label": "PE", "kind": "pe", "xPct": 50.5, "yPct": 92.6, "maxWires": 6}],
+      "terminals": [{"id": "pe", "label": "PE", "kind": "pe", "xPct": 45, "yPct": 85.3, "maxWires": 6}],
       "protection": {},
       "image": "src/assets/components/ground-rod.webp",
       "datasheet": {
